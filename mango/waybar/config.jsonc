@@ -101,7 +101,7 @@
             ]
         },
         "tray": {
-            "interval": 2,
+            "interval": 5,
             "icon-size": 18,
             "spacing": 10
         },
@@ -154,7 +154,7 @@
             "on-click": "~/.config/mango/scripts/popup-toggle.sh btop"
         },
         "memory": {
-            "interval": 2,
+            "interval": 5,
             "format": " {used:0.1f}G",
             "format-alt": " {percentage}%",
             "tooltip-format": "RAM: {used:0.1f}G/{total:0.1f}G\nSwap: {swapUsed:0.1f}G/{swapTotal:0.1f}G"
@@ -163,12 +163,12 @@
             "format": "󰾲 {text}",
             "exec": "~/.config/mango/waybar/scripts/vram.sh",
             "return-type": "json",
-            "interval": 2,
+            "interval": 5,
             "on-click": "alacritty --title 'nvtop' -e nvtop",
             "tooltip": true
         },
         "custom/disks": {
-            "interval": 30,
+            "interval": 60,
             "format": "{}",
             "return-type": "json",
             "exec": "~/.config/mango/waybar/scripts/disks.sh",
@@ -194,7 +194,7 @@
             "tooltip": false
         },
         "backlight": {
-            "interval": 2,
+            "interval": 5,
             "format": "{icon} {percent}%",
             "format-icons": [
                 "󰖔",
@@ -210,7 +210,7 @@
             "tooltip-format": "Brightness: {percent}%"
         },
         "battery": {
-            "interval": 2,
+            "interval": 60,
             "states": {
                 "warning": 30,
                 "critical": 15
@@ -230,7 +230,7 @@
             "tooltip-format": "Battery: {capacity}%\nRemaining: {time}\nPower: {power}W\nHealth: {health}%"
         },
         "network": {
-            "interval": 2,
+            "interval": 5,
             "format-wifi": "󰖩 {signalStrength}%",
             "format-ethernet": "󰈀 Wired",
             "format-linked": " No IP ({ifname})",
