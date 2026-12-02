@@ -176,7 +176,7 @@ info "Installing packages..."
 run "install packages" yay -S --needed --noconfirm \
     mangowm waybar matugen sddm cachy-update \
     xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr xdg-terminal-exec-git \
-    xfce-polkit hyprlock hypridle dex mako sway-audio-idle-inhibit-git \
+    xfce-polkit hyprlock hypridle dex mako cachyos/wayland-pipewire-idle-inhibit \
     rofi rofi-power-menu \
     swaybg waypaper grim slurp wayfreeze swappy wtype gpu-screen-recorder \
     clipse wl-clipboard wl-clip-persist \
