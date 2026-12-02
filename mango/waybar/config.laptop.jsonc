@@ -262,7 +262,7 @@
         "escape": true
     },
     "custom/power": {
-        "format": "",
+        "format": "",
         "tooltip": false,
         "on-click": "rofi -show power-menu -modi power-menu:rofi-power-menu -theme ~/.config/rofi/config.rasi"
     },
@@ -271,7 +271,7 @@
         "tooltip-format": "Power profile: {profile}\nDriver: {driver}",
         "tooltip": true,
         "format-icons": {
-            "default": "",
+            "default": "",
             "performance": "PERF",
             "balanced": "BAL",
             "power-saver": "LOW"

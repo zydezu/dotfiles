@@ -1,6 +1,7 @@
 # Float by default
 [[rule.window_rule]]
 is_floating = 1
+vrr_only_fullscreen = 1
 app_id = "^(.*)$"
 
 # Terminal
@@ -178,6 +179,11 @@ no_border = 1
 no_shadow = 1
 no_blur = 1
 app_id = "^steam_app_.*$"
+
+# Grand Theft Auto IV
+[[rule.window_rule]]
+force_render = 1
+app_id = "^steam_app_12210$"
 
 [[rule.window_rule]]
 idle_inhibit_when_focus = 1
