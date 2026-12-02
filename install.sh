@@ -596,60 +596,6 @@ else
     warn "_setup/extensionconfigs not found, skipping"
 fi
 
-# AppManager
-info "Installing AppManager..."
-mkdir -p "$HOME/Applications"
-
-case "$(uname -m)" in
-    x86_64|amd64) appmanager_arch="x86_64" ;;
-    aarch64|arm64) appmanager_arch="aarch64" ;;
-    *)
-        warn "Unsupported architecture for AppManager, skipping"
-        appmanager_arch=""
-        ;;
-esac
-
-if [[ -n "$appmanager_arch" ]]; then
-    appmanager_url=$(curl -fsSL --retry 3 --connect-timeout 15 \
-        https://api.github.com/repos/kem-a/AppManager/releases/latest \
-        | grep browser_download_url \
-        | grep "${appmanager_arch}\.AppImage\"" \
-        | head -1 \
-        | sed 's/.*"\(https[^"]*\)".*/\1/' || true)
-
-    if [[ -z "$appmanager_url" ]]; then
-        appmanager_tag=$(curl -fsSL -o /dev/null -w '%{url_effective}' --retry 3 --connect-timeout 15 \
-            https://github.com/kem-a/AppManager/releases/latest | sed 's|.*/||' || true)
-        if [[ -n "$appmanager_tag" ]]; then
-            appmanager_version="${appmanager_tag#v}"
-            appmanager_url="https://github.com/kem-a/AppManager/releases/download/$appmanager_tag/AppManager-${appmanager_version}-anylinux-${appmanager_arch}.AppImage"
-        fi
-    fi
-
-    if [[ -z "$appmanager_url" ]]; then
-        error "Could not determine AppManager download URL"
-        FAILURES+=("resolve AppManager download URL")
-    elif appmanager_tmpdir="$(mktemp -d)"; then
-        appmanager_stage="$appmanager_tmpdir/AppManager.AppImage"
-        if run "download AppManager" curl -fL --retry 3 --connect-timeout 15 --progress-bar \
-                "$appmanager_url" -o "$appmanager_stage"; then
-            run "make AppManager executable" chmod +x "$appmanager_stage"
-            # Use AppManager's own CLI installer
-            if run "install AppManager" "$appmanager_stage" install "$appmanager_stage"; then
-                info "  AppManager registered"
-            else
-                warn "AppManager CLI install failed; dropping AppImage into ~/Applications - complete the drag-to-install on first launch"
-                run "stage AppManager fallback" cp "$appmanager_stage" "$HOME/Applications/AppManager.AppImage"
-                run "make AppManager executable" chmod +x "$HOME/Applications/AppManager.AppImage"
-            fi
-        fi
-        rm -rf "$appmanager_tmpdir"
-    else
-        error "Could not create temporary directory for AppManager"
-        FAILURES+=("create temp dir for AppManager")
-    fi
-fi
-
 # SDDM themes
 info "Installing SDDM themes..."
 sudo mkdir -p /usr/share/sddm/themes
