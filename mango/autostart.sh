@@ -7,7 +7,7 @@
 hypridle >/dev/null 2>&1 &
 
 # Inhibit locking by audio
-sway-audio-idle-inhibit >/dev/null 2>&1 &
+wayland-pipewire-idle-inhibit >/dev/null 2>&1 &
 
 # wallpaper
 waypaper --restore >/dev/null 2>&1 &

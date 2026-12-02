@@ -87,7 +87,7 @@ yay -S \
     xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr \
     xdg-terminal-exec-git xfce-polkit dex \
     `# wallpaper, notifications & lock` \
-    swaybg waypaper mako sway-audio-idle-inhibit-git hyprlock hypridle dunst \
+    swaybg waypaper mako cachyos/wayland-pipewire-idle-inhibit hyprlock hypridle dunst \
     `# launcher & screenshot` \
     rofi rofi-power-menu grim slurp wayfreeze swappy gpu-screen-recorder \
     `# theming` \
