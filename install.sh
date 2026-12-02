@@ -83,6 +83,21 @@ gpu_supports_h265() {
         fi
     fi
 
+    # fallback
+    if command -v lspci &>/dev/null; then
+        local gpu_model
+        gpu_model=$(lspci -nn -k 2>/dev/null | grep -i "VGA\|3D" | head -1 || true)
+        if [[ -n "$gpu_model" ]]; then
+            # Intel iGPUs: check for 8086 vendor ID (Intel)
+            if printf '%s' "$gpu_model" | grep -qi '8086'; then
+                return 0
+            # AMD iGPUs: check for 1002 vendor ID (AMD)
+            elif printf '%s' "$gpu_model" | grep -qi '1002'; then
+                return 0
+            fi
+        fi
+    fi
+
     # Fallback to h264, which every GPU supports
     return 1
 }
@@ -708,7 +723,7 @@ read -rp "Enable low end mode (disable shadows and animations in mangowm)? [y/N]
 if [[ "$_lowend" =~ ^[Yy]$ ]]; then
     info "Enabling low end mode..."
 
-    # Compositor: no blur, shadows or animations
+    # Compositor - no blur, shadows or animations
     if [[ -f "$CONFIG_DIR/mango/visuals.toml" ]]; then
         run "disable mango effects and animations" sed -i \
             -e 's/^blur[[:space:]]*=.*/blur = 0/' \
