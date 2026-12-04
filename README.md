@@ -262,4 +262,4 @@ Before starting mangowm, make sure `mango/monitor.toml` matches your display set
 
 ## Things To Check
 
-When applying these dotfiles and logging into mango from your login manager, it may seem like things are not working. Check `mango/monitor.toml`, `mango/waybar/config.jsonc` and `hypr/hyprlock.conf` for hardcoded monitor outputs like `DP-1`; remove or change them as needed. `install.sh` strips monitor-specific lines automatically.
+When applying these dotfiles and logging into mango from your login manager, it may seem like things are not working. Check `mango/monitor.toml`, `mango/waybar/config.jsonc` and `hypr/hyprlock.conf` for hardcoded monitor outputs like `DP-2`; remove or change them as needed. `install.sh` strips monitor-specific lines automatically.

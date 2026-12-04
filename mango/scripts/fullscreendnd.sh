@@ -4,7 +4,7 @@ is_dnd() {
     [[ "$(makoctl mode 2>/dev/null)" == *dnd* ]]
 }
 
-MAIN_MON="DP-1"
+MAIN_MON="DP-2"
 
 dnd_active=0
 was_manual_dnd=0

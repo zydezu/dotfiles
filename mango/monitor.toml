@@ -1,5 +1,5 @@
 [[rule.monitor_rule]]
-name = "^DP-1$"
+name = "^DP-2$"
 width = 2560
 height = 1440
 refresh = 180
@@ -9,7 +9,7 @@ vrr = 0
 primary = 1
 
 [[rule.monitor_rule]]
-name = "^DP-2$"
+name = "^DP-1$"
 width = 1920
 height = 1080
 refresh = 144
