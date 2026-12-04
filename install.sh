@@ -744,6 +744,17 @@ fi
 info "Enabling SDDM..."
 run "enable SDDM" sudo systemctl enable sddm
 
+# Shorten the menu timeout in limine
+info "Setting limine timeout to 1..."
+if [[ -f /boot/limine.conf ]]; then
+    run "set limine timeout" sudo sed -i -E 's/^timeout:[[:space:]]*[0-9]+[[:space:]]*$/timeout: 1/' /boot/limine.conf
+    if ! sudo grep -q '^timeout:' /boot/limine.conf; then
+        run "add limine timeout line" sudo sed -i '1i timeout: 1' /boot/limine.conf
+    fi
+else
+    warn "/boot/limine.conf not found, skipping"
+fi
+
 # Remove Plymouth boot animation
 info "Removing Plymouth boot animation..."
 sudo pacman -Rns --noconfirm plymouth cachyos-plymouth-bootanimation cachyos-plymouth-theme 2>/dev/null || true
