@@ -477,7 +477,7 @@ import re
 
 path = os.environ["HYPRLOCK_CONFIG"]
 scale = int(os.environ["HYPRLOCK_HEIGHT"]) / 1440
-scalable = ("font_size", "position", "size")
+scalable = ("font_size", "position")
 key_re = re.compile(r"^(\s*(?:%s)\s*=\s*)(.*?)(\s*)$" % "|".join(scalable))
 block_re = re.compile(r"(label|input-field|background|animations|shape|image)\s*\{")
 
