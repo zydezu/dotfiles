@@ -66,6 +66,11 @@ yt-dlp/gallery-dl and Tailscale, and offers a **low end mode** (off by default) 
 disables mango blur/shadows/animations, GTK and hyprlock animations, hyprlock blur, and
 slows waybar polling while dropping its VRAM and gamepad modules.
 
+The installer also configures SDDM with a Wayland greeter running `mango`
+(the same compositor as the desktop session), using the NieR theme. logind handles the greeter session's device access and
+runtime directory. No monitor layout or refresh-rate configuration is included —
+add that manually on machines that need it.
+
 The installer reboots at the end. After logging in, `post-install.sh` runs
 automatically once in a terminal to generate the theme, finish Tailscale/Warp setup,
 disable copy-on-write for the Steam library on btrfs, and remove the cloned dotfiles
@@ -114,7 +119,7 @@ yay -S \
     bluetui wlctl \
     `# Qt configuration & libraries` \
     qt5ct qt6ct \
-    qt5-declarative qt5-graphicaleffects qt5-quickcontrols qt5-quickcontrols2 qt6-declarative qt6-svg \
+    qt5-declarative qt5-graphicaleffects qt5-quickcontrols qt5-quickcontrols2 qt5-wayland qt6-declarative qt6-svg \
     `# browser` \
     helium-browser-bin \
     `# system maintenance` \

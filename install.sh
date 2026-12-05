@@ -221,7 +221,7 @@ packages=(
 
     # Qt configuration & libraries
     qt5ct qt6ct
-    qt5-declarative qt5-graphicaleffects qt5-quickcontrols qt5-quickcontrols2 qt6-declarative qt6-svg
+    qt5-declarative qt5-graphicaleffects qt5-quickcontrols qt5-quickcontrols2 qt5-wayland qt6-declarative qt6-svg
 
     # Browser
     helium-browser-bin
@@ -688,16 +688,18 @@ EOF
     fi
 fi
 
-# SDDM is Wayland
+# SDDM Wayland greeter (mango is already installed as mangowm)
 info "Enabling SDDM Wayland greeter..."
 sudo mkdir -p /etc/sddm.conf.d
-if ! sudo tee /etc/sddm.conf.d/99-wayland.conf > /dev/null <<'EOF'
+
+# logind handles the greeter session's device access and runtime directory.
+if ! sudo tee /etc/sddm.conf.d/99-wayland.conf > /dev/null <<EOF
 [General]
 DisplayServer=wayland
-GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell
+GreeterEnvironment=QT_QPA_PLATFORM=wayland,QT_WAYLAND_SHELL_INTEGRATION=xdg-shell
 
 [Wayland]
-CompositorCommand=kwin_wayland --drm --no-lockscreen --no-global-shortcuts --locale1
+CompositorCommand=/usr/bin/mango
 EOF
 then
     error "Failed to write SDDM Wayland config"
