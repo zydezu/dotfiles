@@ -158,9 +158,5 @@ if ((${#FAILURES[@]} > 0)); then
     done
     echo
 fi
-echo -e "${BOLD}Done.${NC}"
-for seconds in 5 4 3 2 1; do
-    printf '\rClosing in %d second%s...' "$seconds" "$([[ "$seconds" == 1 ]] || echo s)"
-    sleep 1
-done
-printf '\n'
+echo -e "${BOLD}Done.${NC} Closing in 5 seconds..."
+sleep 5
