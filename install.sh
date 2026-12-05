@@ -174,7 +174,7 @@ WALLPAPER="$DOTFILES_DIR/waypaper/default.jpg"
 # Install packages
 info "Installing packages..."
 run "install packages" yay -S --needed --noconfirm \
-    mangowm waybar matugen sddm cachy-update \
+    mangowm waybar matugen sddm layer-shell-qt cachy-update \
     xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr xdg-terminal-exec-git \
     xfce-polkit hyprlock hypridle dex mako cachyos/wayland-pipewire-idle-inhibit \
     rofi rofi-power-menu \
@@ -630,6 +630,22 @@ EOF
         error "Failed to write SDDM kde_settings.conf"
         FAILURES+=("write SDDM kde_settings.conf")
     fi
+fi
+
+# SDDM is Wayland
+info "Enabling SDDM Wayland greeter..."
+sudo mkdir -p /etc/sddm.conf.d
+if ! sudo tee /etc/sddm.conf.d/99-wayland.conf > /dev/null <<'EOF'
+[General]
+DisplayServer=wayland
+GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell
+
+[Wayland]
+CompositorCommand=kwin_wayland --drm --no-lockscreen --no-global-shortcuts --locale1
+EOF
+then
+    error "Failed to write SDDM Wayland config"
+    FAILURES+=("write SDDM Wayland config")
 fi
 
 # Steam + gamescope
