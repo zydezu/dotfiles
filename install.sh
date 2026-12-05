@@ -818,13 +818,24 @@ fi
 info "Enabling SDDM..."
 run "enable SDDM" sudo systemctl enable sddm
 
-# Shorten the menu timeout in limine
-info "Setting limine timeout to 1..."
+# Shorten the menu timeout in limine and strip the CachyOS theme
+info "Configuring limine..."
 if [[ -f /boot/limine.conf ]]; then
     run "set limine timeout" sudo sed -i -E 's/^timeout:[[:space:]]*[0-9]+[[:space:]]*$/timeout: 1/' /boot/limine.conf
     if ! sudo grep -q '^timeout:' /boot/limine.conf; then
         run "add limine timeout line" sudo sed -i '1i timeout: 1' /boot/limine.conf
     fi
+    # CachyOS ships a decorative theme, remove it
+    run "strip cachyos limine theme" sudo sed -i \
+        -e '/^[[:space:]]*# CachyOS Limine theme/d' \
+        -e '/^[[:space:]]*# Author: diegons490/d' \
+        -e '/^[[:space:]]*term_\(palette\|palette_bright\|background\|foreground\|background_bright\|foreground_bright\)[[:space:]]*:/d' \
+        -e '/^[[:space:]]*interface_branding:/d' \
+        -e '/^[[:space:]]*wallpaper:/d' \
+        /boot/limine.conf
+    # ENABLE_ENROLL_LIMINE_CONFIG=yes means edits are ignored until the config
+    # is regenerated and its checksum re-enrolled into the Limine binary.
+    run "update limine config" sudo limine-update
 else
     warn "/boot/limine.conf not found, skipping"
 fi
