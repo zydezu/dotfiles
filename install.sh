@@ -662,7 +662,7 @@ else
 fi
 sudo rm -f /etc/sddm.conf.d/theme.conf
 if [[ -f /etc/sddm.conf.d/kde_settings.conf ]]; then
-    run "set SDDM theme" sudo sed -i 's/^Current=.*/Current=glyph/' /etc/sddm.conf.d/kde_settings.conf
+    run "set SDDM theme" sudo sed -i 's/^Current=.*/Current=nier-automata/' /etc/sddm.conf.d/kde_settings.conf
 else
     sudo mkdir -p /etc/sddm.conf.d
     if ! sudo tee /etc/sddm.conf.d/kde_settings.conf > /dev/null <<'EOF'
@@ -676,7 +676,7 @@ HaltCommand=/usr/bin/systemctl poweroff
 RebootCommand=/usr/bin/systemctl reboot
 
 [Theme]
-Current=glyph
+Current=nier-automata
 
 [Users]
 MaximumUid=60513

@@ -1,0 +1,12 @@
+[SddmGreeterTheme]
+Name=NiER Automata
+Description=A theme inspired by the ui of the game called "NiER Automata.
+Author=Darkkal44
+Copyright=Darkkal44
+License=MIT
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+Screenshot=bg.png
+QtVersion=6
+X-SDDM-Theme-InterfaceVersion=2
