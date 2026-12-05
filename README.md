@@ -81,45 +81,51 @@ If you prefer to install packages yourself, or want to see what `install.sh` pul
 
 ```bash
 yay -S \
-    `# compositor & bar` \
-    mangowm waybar \
-    `# portals & session` \
-    xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr \
-    xdg-terminal-exec-git xfce-polkit dex \
-    `# wallpaper, notifications & lock` \
-    swaybg waypaper mako cachyos/wayland-pipewire-idle-inhibit hyprlock hypridle dunst \
-    `# launcher & screenshot` \
-    rofi rofi-power-menu grim slurp wayfreeze swappy gpu-screen-recorder \
-    `# theming` \
-    matugen adw-gtk-theme adwaita-fonts ttf-jetbrains-mono-nerd noto-fonts \
-    qt5ct qt6ct qt6-declarative qt6-svg \
-    qt5-quickcontrols qt5-quickcontrols2 qt5-declarative qt5-graphicaleffects \
-    `# terminal, shell & editors` \
-    alacritty fish zed starship fd eza bat \
-    `# apps` \
-    helium-browser-bin nautilus actions-for-nautilus-git warehouse \
-    gnome-keyring gnome-font-viewer baobab file-roller unrar unzip fuse2 p7zip \
-    mpv qimgv exiftool \
-    `# image format support` \
-    libheif libavif qt5-avif-image-plugin qt6-avif-image-plugin \
-    qt5-jpegxl-image-plugin qt6-jpegxl-image-plugin qt-jpegxl qt-heif-image-plugin kimageformats \
-    `# audio` \
-    pipewire wireplumber wiremix \
+    `# display manager & window manager` \
+    layer-shell-qt mangowm sddm \
+    `# desktop portals & session integration` \
+    dex xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr xdg-terminal-exec-git \
+    `# authentication, locking & idle` \
+    cachyos/wayland-pipewire-idle-inhibit gnome-keyring hypridle hyprlock xfce-polkit \
+    `# bar, wallpapers, themes & fonts` \
+    adw-gtk-theme adwaita-fonts matugen noto-fonts swaybg ttf-jetbrains-mono-nerd waybar waypaper \
+    `# notifications` \
+    dunst mako \
+    `# application launcher` \
+    rofi rofi-power-menu \
+    `# screenshots, screen recording & input` \
+    gpu-screen-recorder grim slurp swappy wayfreeze wtype \
     `# clipboard` \
-    clipse wl-clipboard wl-clip-persist \
-    `# system utilities` \
-    networkmanager brightnessctl cachy-update fastfetch github-cli uv sddm \
-    `# filesystems & network shares` \
-    samba exfatprogs xfsprogs ntfsprogs btrfs-progs dosfstools e2fsprogs \
-    f2fs-tools jfsutils squashfs-tools cifs-utils fuse3 nfs-utils sshfs davfs2 \
-    gvfs-smb gvfs-dnssd gvfs-wsdd gvfs-nfs gvfs-mtp gvfs-gphoto2 gvfs-afc \
-    `# tui tools` \
-    bluetui wlctl
+    clipse wl-clip-persist wl-clipboard \
+    `# audio, video & display` \
+    brightnessctl ddcutil pipewire wiremix wireplumber \
+    `# network, mounts & filesystems` \
+    cifs-utils davfs2 fuse2 fuse3 networkmanager nfs-utils samba sshfs \
+    btrfs-progs dosfstools e2fsprogs exfatprogs f2fs-tools jfsutils ntfsprogs squashfs-tools xfsprogs \
+    gvfs-afc gvfs-dnssd gvfs-gphoto2 gvfs-mtp gvfs-nfs gvfs-smb gvfs-wsdd \
+    `# terminals, shell & CLI tools` \
+    alacritty bat eza fastfetch fd fish github-cli starship uv zed \
+    `# file manager & utilities` \
+    actions-for-nautilus-git baobab file-roller gnome-font-viewer nautilus p7zip unrar unzip warehouse \
+    `# media & images` \
+    exiftool imagemagick kimageformats libavif libheif mpv qimgv qtraw \
+    qt-heif-image-plugin qt-jpegxl qt5-avif-image-plugin qt5-jpegxl-image-plugin qt6-avif-image-plugin qt6-jpegxl-image-plugin \
+    `# bluetooth` \
+    bluetui wlctl \
+    `# Qt configuration & libraries` \
+    qt5ct qt6ct \
+    qt5-declarative qt5-graphicaleffects qt5-quickcontrols qt5-quickcontrols2 qt6-declarative qt6-svg \
+    `# browser` \
+    helium-browser-bin \
+    `# system maintenance` \
+    cachy-update desktop-file-utils
 ```
 
 `install.sh` also installs `yay` if missing. Steam, proton-cachyos-slr, gamescope,
 Discord, `aur/warp-cli`, yt-dlp/gallery-dl and Tailscale are only installed if you
-answer yes to their prompts.
+answer yes to their prompts. It registers `winrun.desktop` as the default handler
+for Windows executables and scripts, and creates `~/.protonprefix/pfx`, which
+Proton requires before it will start.
 
 ### Copy Configs
 

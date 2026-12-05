@@ -173,24 +173,63 @@ WALLPAPER="$DOTFILES_DIR/waypaper/default.jpg"
 
 # Install packages
 info "Installing packages..."
-run "install packages" yay -S --needed --noconfirm \
-    mangowm waybar matugen sddm layer-shell-qt cachy-update \
-    xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr xdg-terminal-exec-git \
-    xfce-polkit hyprlock hypridle dex mako cachyos/wayland-pipewire-idle-inhibit \
-    rofi rofi-power-menu \
-    swaybg waypaper grim slurp wayfreeze swappy wtype gpu-screen-recorder \
-    clipse wl-clipboard wl-clip-persist \
-    samba networkmanager dunst brightnessctl exfatprogs xfsprogs ntfsprogs \
-    btrfs-progs dosfstools e2fsprogs f2fs-tools jfsutils squashfs-tools \
-    cifs-utils fuse3 nfs-utils sshfs davfs2 gvfs-smb gvfs-dnssd gvfs-wsdd gvfs-nfs gvfs-mtp gvfs-gphoto2 gvfs-afc \
-    pipewire wireplumber wiremix \
-    alacritty fish zed helium-browser-bin \
-    nautilus actions-for-nautilus-git warehouse gnome-keyring gnome-font-viewer baobab file-roller unrar unzip fuse2 p7zip \
-    mpv qimgv libheif libavif qt5-avif-image-plugin qt6-avif-image-plugin qt5-jpegxl-image-plugin qt6-jpegxl-image-plugin qt-jpegxl qt-heif-image-plugin qtraw exiftool kimageformats  \
-    fastfetch bluetui wlctl github-cli uv \
-    starship fd eza bat \
-    adw-gtk-theme ttf-jetbrains-mono-nerd noto-fonts adwaita-fonts \
-    qt5ct qt6ct qt6-declarative qt6-svg qt5-quickcontrols qt5-quickcontrols2 qt5-declarative qt5-graphicaleffects
+packages=(
+    # Display manager & window manager
+    layer-shell-qt mangowm sddm
+
+    # Desktop portals & session integration
+    dex xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr xdg-terminal-exec-git
+
+    # Authentication, locking & idle
+    cachyos/wayland-pipewire-idle-inhibit gnome-keyring hypridle hyprlock xfce-polkit
+
+    # Bar, wallpapers, themes & fonts
+    adw-gtk-theme adwaita-fonts matugen noto-fonts swaybg ttf-jetbrains-mono-nerd waybar waypaper
+
+    # Notifications
+    dunst mako
+
+    # Application launcher
+    rofi rofi-power-menu
+
+    # Screenshots, screen recording & input
+    gpu-screen-recorder grim slurp swappy wayfreeze wtype
+
+    # Clipboard
+    clipse wl-clip-persist wl-clipboard
+
+    # Audio, video & display
+    brightnessctl ddcutil pipewire wiremix wireplumber
+
+    # Network, mounts & filesystems
+    cifs-utils davfs2 fuse2 fuse3 networkmanager nfs-utils samba sshfs
+    btrfs-progs dosfstools e2fsprogs exfatprogs f2fs-tools jfsutils ntfsprogs squashfs-tools xfsprogs
+    gvfs-afc gvfs-dnssd gvfs-gphoto2 gvfs-mtp gvfs-nfs gvfs-smb gvfs-wsdd
+
+    # Terminals, shell & CLI tools
+    alacritty bat eza fastfetch fd fish github-cli starship uv zed
+
+    # File manager & utilities
+    actions-for-nautilus-git baobab file-roller gnome-font-viewer nautilus p7zip unrar unzip warehouse
+
+    # Media & images
+    exiftool imagemagick kimageformats libavif libheif mpv qimgv qtraw
+    qt-heif-image-plugin qt-jpegxl qt5-avif-image-plugin qt5-jpegxl-image-plugin qt6-avif-image-plugin qt6-jpegxl-image-plugin
+
+    # Bluetooth
+    bluetui wlctl
+
+    # Qt configuration & libraries
+    qt5ct qt6ct
+    qt5-declarative qt5-graphicaleffects qt5-quickcontrols qt5-quickcontrols2 qt6-declarative qt6-svg
+
+    # Browser
+    helium-browser-bin
+
+    # System maintenance
+    cachy-update desktop-file-utils
+)
+run "install packages" yay -S --needed --noconfirm "${packages[@]}"
 
 # Remove shelly because I don't like it
 run "removing smelly" pacman -Qq shelly && yay -Rns --noconfirm shelly
@@ -288,7 +327,24 @@ fi
 
 if command -v update-desktop-database &>/dev/null; then
     run "refresh desktop database" update-desktop-database "$HOME/.local/share/applications"
+else
+    warn "update-desktop-database not found, desktop entries may not be registered"
 fi
+
+# Register winrun as the default handler for Windows executables and scripts
+if command -v xdg-mime &>/dev/null; then
+    if [[ -f "$HOME/.local/share/applications/winrun.desktop" ]]; then
+        for mime in application/x-ms-dos-executable application/x-msdownload \
+                    application/vnd.microsoft.portable-executable application/x-bat; do
+            run "register winrun for $mime" xdg-mime default winrun.desktop "$mime"
+        done
+    fi
+else
+    warn "xdg-mime not found, relying on mimeapps.list for winrun associations"
+fi
+
+# Proton refuses to start if its compat data path does not already exist
+run "create proton prefix" mkdir -p "$HOME/.protonprefix/pfx"
 
 # Fix hardcoded /home/zy/ references left in copied configs
 run "fix hardcoded home paths" find "$CONFIG_DIR" -type f \( -name "*.conf" -o -name "*.ini" -o -name "*.json" -o -name "*.jsonc" \) \
@@ -649,10 +705,10 @@ then
 fi
 
 # Steam + gamescope
-read -rp "Install Steam, proton-cachyos-slr and gamescope? [y/N] " _steam
+read -rp "Install Steam, proton-cachyos-slr/proton-cachyos-slr and gamescope? [y/N] " _steam
 if [[ "$_steam" =~ ^[Yy]$ ]]; then
-    info "Installing Steam, proton-cachyos-slr and gamescope..."
-    run "install Steam/gamescope" yay -S --needed --noconfirm steam proton-cachyos-slr gamescope
+    info "Installing Steam, proton-cachyos-slr/proton-cachyos-slr and gamescope..."
+    run "install Steam/gamescope" yay -S --needed --noconfirm steam proton-cachyos-slr proton-cachyos-slr gamescope
 fi
 
 # Discord
