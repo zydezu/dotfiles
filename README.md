@@ -273,4 +273,4 @@ Before starting mangowm, make sure `mango/monitor.toml` matches your display set
 
 ## Things To Check
 
-When applying these dotfiles and logging into mango from your login manager, it may seem like things are not working. Check `mango/monitor.toml`, `mango/waybar/config.jsonc` and `hypr/hyprlock.conf` for hardcoded monitor outputs like `DP-2`; remove or change them as needed. `install.sh` strips monitor-specific lines automatically.
+`install.sh` detects the connected outputs with `edid-decode`, treating the display with the highest resolution/refresh rate as the primary display. It then rewrites scripts accordingly. Additional displays are placed to its left starting at `x = 0`, vertically centred against the primary. Set `PRIMARY_MONITOR_OVERRIDE=<connector>` to force a different primary. If no display is detected, hardcoded monitor lines are stripped instead.

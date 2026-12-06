@@ -65,40 +65,58 @@ has_dedicated_gpu() {
     return 1
 }
 
+# True when the GPU can hardware-encode H265/HEVC - check every card
 gpu_supports_h265() {
-    # VAAPI exposes supported encode entrypoints through vainfo (libva-utils)
-    if command -v vainfo &>/dev/null; then
-        if vainfo 2>/dev/null | grep -A1 -E 'VAProfileHEVCMain(10)?[[:space:]]*:' \
-            | grep -qE 'VAEntrypointEncSlice(LP)?'; then
-            return 0
-        fi
-    fi
+    local encoder device profiles nvinfo matches
 
-    # NVIDIA NVENC codec support can be queried directly from the driver
-    if command -v nvidia-smi &>/dev/null; then
-        local encoders
-        encoders=$(nvidia-smi --query-supported-codecs=encoder 2>/dev/null || true)
-        if printf '%s\n' "$encoders" | grep -qiE 'HEVC|H[[:space:]]*265'; then
-            return 0
-        fi
-    fi
-
-    # fallback
-    if command -v lspci &>/dev/null; then
-        local gpu_model
-        gpu_model=$(lspci -nn -k 2>/dev/null | grep -i "VGA\|3D" | head -1 || true)
-        if [[ -n "$gpu_model" ]]; then
-            # Intel iGPUs: check for 8086 vendor ID (Intel)
-            if printf '%s' "$gpu_model" | grep -qi '8086'; then
-                return 0
-            # AMD iGPUs: check for 1002 vendor ID (AMD)
-            elif printf '%s' "$gpu_model" | grep -qi '1002'; then
+    # check with a tiny encode
+    if command -v ffmpeg &>/dev/null; then
+        for encoder in hevc_nvenc hevc_qsv hevc_amf; do
+            if ffmpeg -hide_banner -loglevel error \
+                -f lavfi -i 'testsrc2=size=640x360:rate=1' \
+                -frames:v 1 -c:v "$encoder" -f null - &>/dev/null; then
                 return 0
             fi
-        fi
+        done
+        for device in /dev/dri/renderD*; do
+            [[ -e "$device" ]] || continue
+            if ffmpeg -hide_banner -loglevel error \
+                -vaapi_device "$device" \
+                -f lavfi -i 'testsrc2=size=640x360:rate=1' \
+                -vf 'format=nv12,hwupload' \
+                -frames:v 1 -c:v hevc_vaapi -f null - &>/dev/null; then
+                return 0
+            fi
+        done
+        # No probe worked - keep checking the capability queries below
     fi
 
-    # Fallback to h264, which every GPU supports
+    # Check VAAPI entrypoints on every render node
+    if command -v vainfo &>/dev/null; then
+        for device in /dev/dri/renderD*; do
+            [[ -e "$device" ]] || continue
+            profiles=$(vainfo --display drm --device "$device" 2>/dev/null) || continue
+            matches=$(printf '%s\n' "$profiles" \
+                | grep -A1 -E 'VAProfileHEVCMain(10)?[[:space:]]*:' \
+                | grep -E 'VAEntrypointEncSlice(LP)?' || true)
+            [[ -n "$matches" ]] && return 0
+        done
+        profiles=$(vainfo 2>/dev/null) || true
+        matches=$(printf '%s\n' "$profiles" \
+            | grep -A1 -E 'VAProfileHEVCMain(10)?[[:space:]]*:' \
+            | grep -E 'VAEntrypointEncSlice(LP)?' || true)
+        [[ -n "$matches" ]] && return 0
+    fi
+
+    # NVIDIA fallback
+    if command -v nvidia-smi &>/dev/null; then
+        nvinfo=$(nvidia-smi -q 2>/dev/null) || true
+        matches=$(printf '%s\n' "$nvinfo" \
+            | grep -iE 'Product Architecture[[:space:]]*:[[:space:]]*(Maxwell|Pascal|Volta|Turing|Ampere|Ada|Hopper|Blackwell|Rubin)' || true)
+        [[ -n "$matches" ]] && return 0
+    fi
+
+    # Fallall back to h264 when everything fails
     return 1
 }
 
@@ -111,6 +129,12 @@ has_ddc_display() {
 # Height of the primary connected display in pixels (falls back to 1440)
 primary_display_height() {
     local height="" mode_file mode
+
+    # detect_monitors already picked the primary output and its native height
+    if [[ "$PRIMARY_HEIGHT" =~ ^[0-9]+$ ]] && ((PRIMARY_HEIGHT > 0)); then
+        printf '%s\n' "$PRIMARY_HEIGHT"
+        return 0
+    fi
 
     # sysfs lists each connected output's preferred mode first - no session needed
     for mode_file in /sys/class/drm/card*-DP-1/modes /sys/class/drm/card*-eDP-1/modes /sys/class/drm/card*-*/modes; do
@@ -154,6 +178,103 @@ except Exception:
 
     [[ "$height" =~ ^[0-9]+$ ]] && ((height > 0)) || height=1440
     printf '%s\n' "$height"
+}
+
+# Detect connected outputs with `edid-decode`. The primary display is set to the one
+# with the highest resolution/refresh rate. Results are exposed as globals.
+PRIMARY_MONITOR=""
+PRIMARY_WIDTH=0
+PRIMARY_HEIGHT=0
+PRIMARY_REFRESH=0
+SECONDARY_MONITORS=()
+
+detect_monitors() {
+    local d name w h hz max_hz entry n sw sh shz
+    local best_name="" best_w=0 best_h=0 best_hz=0
+    local -a entries=()
+
+    PRIMARY_MONITOR=""; PRIMARY_WIDTH=0; PRIMARY_HEIGHT=0; PRIMARY_REFRESH=0
+    SECONDARY_MONITORS=()
+
+    for d in /sys/class/drm/card*-*/; do
+        [[ -f "$d/status" ]] || continue
+        [[ "$(cat "$d/status" 2>/dev/null)" == "connected" ]] || continue
+        [[ -f "$d/modes" ]] || continue
+        name="${d%/}"; name="${name##*/}"; name="${name#card*-}"
+        [[ "$name" == *-* ]] || continue
+
+        # The first mode in sysfs is the preferred/native one.
+        IFS=x read -r w h < "$d/modes" || continue
+        [[ "$w" =~ ^[0-9]+$ && "$h" =~ ^[0-9]+$ ]] || continue
+
+        # sysfs has no refresh rates - EDID range limits give the maximum.
+        hz=60
+        if command -v edid-decode &>/dev/null && [[ -f "$d/edid" ]]; then
+            max_hz=$(edid-decode "$d/edid" 2>/dev/null \
+                | grep -oE '[0-9]+-[0-9]+ Hz V' \
+                | sed -E 's/^[0-9]+-([0-9]+) Hz V$/\1/' \
+                | sort -n | tail -1)
+            [[ "$max_hz" =~ ^[0-9]+$ ]] && ((max_hz >= 30)) && hz="$max_hz"
+        fi
+
+        entries+=("$name:$w:$h:$hz")
+        if (( w * h > best_w * best_h )) || \
+           (( w * h == best_w * best_h && hz > best_hz )); then
+            best_name="$name"; best_w="$w"; best_h="$h"; best_hz="$hz"
+        fi
+    done
+
+    ((${#entries[@]} > 0)) || return 1
+
+    # Allow an explicit override with PRIMARY_MONITOR_OVERRIDE
+    if [[ -n "${PRIMARY_MONITOR_OVERRIDE:-}" ]]; then
+        for entry in "${entries[@]}"; do
+            IFS=: read -r n w h hz <<< "$entry"
+            if [[ "$n" == "$PRIMARY_MONITOR_OVERRIDE" ]]; then
+                best_name="$n"; best_w="$w"; best_h="$h"; best_hz="$hz"
+                break
+            fi
+        done
+    fi
+
+    PRIMARY_MONITOR="$best_name"
+    PRIMARY_WIDTH="$best_w"
+    PRIMARY_HEIGHT="$best_h"
+    PRIMARY_REFRESH="$best_hz"
+
+    for entry in "${entries[@]}"; do
+        IFS=: read -r n sw sh shz <<< "$entry"
+        [[ "$n" == "$PRIMARY_MONITOR" ]] || SECONDARY_MONITORS+=("$entry")
+    done
+    return 0
+}
+
+# Build monitor.toml for the detected displays - secondaries go to the left,
+# starting at x=0, all coordinates stay >= 0
+generate_monitor_toml() {
+    local entry n w h hz x_offset=0 y_offset primary_x=0
+
+    for entry in "${SECONDARY_MONITORS[@]}"; do
+        IFS=: read -r n w h hz <<< "$entry"
+        primary_x=$((primary_x + w))
+    done
+
+    printf '[[rule.monitor_rule]]\n'
+    printf 'name = "^%s$"\n' "$PRIMARY_MONITOR"
+    printf 'width = %s\nheight = %s\nrefresh = %s\n' "$PRIMARY_WIDTH" "$PRIMARY_HEIGHT" "$PRIMARY_REFRESH"
+    printf 'x = %s\ny = 0\nvrr = 0\nprimary = 1\n' "$primary_x"
+
+    for entry in "${SECONDARY_MONITORS[@]}"; do
+        IFS=: read -r n w h hz <<< "$entry"
+        # Vertically centre shorter displays
+        y_offset=$(((PRIMARY_HEIGHT - h) / 2))
+        ((y_offset < 0)) && y_offset=0
+        printf '\n[[rule.monitor_rule]]\n'
+        printf 'name = "^%s$"\n' "$n"
+        printf 'width = %s\nheight = %s\nrefresh = %s\n' "$w" "$h" "$hz"
+        printf 'x = %s\ny = %s\nvrr = 0\n' "$x_offset" "$y_offset"
+        x_offset=$((x_offset + w))
+    done
 }
 
 # Keep sudo alive for the duration of the script
@@ -207,7 +328,7 @@ packages=(
     gvfs-afc gvfs-dnssd gvfs-gphoto2 gvfs-mtp gvfs-nfs gvfs-smb gvfs-wsdd
 
     # Terminals, shell & CLI tools
-    alacritty bat eza fastfetch fd fish github-cli starship uv zed
+    alacritty bat edid-decode eza fastfetch fd fish github-cli starship uv zed
 
     # File manager & utilities
     actions-for-nautilus-git baobab file-roller gnome-font-viewer nautilus p7zip unrar unzip warehouse
@@ -230,6 +351,17 @@ packages=(
     cachy-update desktop-file-utils
 )
 run "install packages" yay -S --needed --noconfirm "${packages[@]}"
+
+# Detect displays with edid-decode
+info "Detecting connected monitors..."
+if detect_monitors; then
+    info "  primary: ${PRIMARY_MONITOR} ${PRIMARY_WIDTH}x${PRIMARY_HEIGHT}@${PRIMARY_REFRESH}Hz"
+    for entry in "${SECONDARY_MONITORS[@]}"; do
+        info "  secondary: ${entry//:/ }"
+    done
+else
+    warn "  no connected outputs found - falling back to stripping monitor config"
+fi
 
 # Remove shelly because I don't like it
 run "removing smelly" pacman -Qq shelly && yay -Rns --noconfirm shelly
@@ -403,25 +535,50 @@ if ls /sys/class/power_supply/BAT* &>/dev/null; then
     fi
 fi
 
-# Strip monitor-specific config lines
-info "Stripping monitor config..."
+# Generate monitor-specific config for the detected primary display
+info "Applying monitor config..."
+if [[ -n "$PRIMARY_MONITOR" ]]; then
+    if [[ -f "$CONFIG_DIR/mango/monitor.toml" ]]; then
+        run "generate monitor.toml" generate_monitor_toml > "$CONFIG_DIR/mango/monitor.toml"
+    else
+        warn "mango/monitor.toml not found, skipping"
+    fi
 
-if [[ -f "$CONFIG_DIR/mango/monitor.toml" ]]; then
-    run "strip monitor_rule blocks" sed -i '/^\[\[rule\.monitor_rule\]\]$/,/^$/d' "$CONFIG_DIR/mango/monitor.toml"
-else
-    warn "mango/monitor.toml not found, skipping"
-fi
+    if [[ -f "$CONFIG_DIR/mango/waybar/config.jsonc" ]]; then
+        run "set waybar output" sed -i -E \
+            "s|(\"output\"[[:space:]]*:[[:space:]]*)\"[^\"]*\"|\1\"$PRIMARY_MONITOR\"|" \
+            "$CONFIG_DIR/mango/waybar/config.jsonc"
+    else
+        warn "mango/waybar/config.jsonc not found, skipping"
+    fi
 
-if [[ -f "$CONFIG_DIR/mango/waybar/config.jsonc" ]]; then
-    run "strip waybar output line" sed -i '/"output":/d' "$CONFIG_DIR/mango/waybar/config.jsonc"
-else
-    warn "mango/waybar/config.jsonc not found, skipping"
-fi
+    if [[ -f "$CONFIG_DIR/mako/config" ]]; then
+        run "set mako output" sed -i -E "s|^output=.*|output=$PRIMARY_MONITOR|" "$CONFIG_DIR/mako/config"
+    else
+        warn "mako/config not found, skipping"
+    fi
 
-if [[ -f "$CONFIG_DIR/mako/config" ]]; then
-    run "strip mako output line" sed -i '/^output=/d' "$CONFIG_DIR/mako/config"
+    if [[ -f "$CONFIG_DIR/mango/scripts/fullscreendnd.sh" ]]; then
+        run "set MAIN_MON" sed -i "s|^MAIN_MON=.*|MAIN_MON=\"$PRIMARY_MONITOR\"|" \
+            "$CONFIG_DIR/mango/scripts/fullscreendnd.sh"
+    else
+        warn "mango/scripts/fullscreendnd.sh not found, skipping"
+    fi
 else
-    warn "mako/config not found, skipping"
+    # No detected outputs (e.g. headless/live ISO) - so strip monitor lines
+    warn "  stripping monitor config instead"
+    if [[ -f "$CONFIG_DIR/mango/monitor.toml" ]]; then
+        run "strip monitor_rule blocks" sed -i '/^\[\[rule\.monitor_rule\]\]$/,/^$/d' "$CONFIG_DIR/mango/monitor.toml"
+    fi
+    if [[ -f "$CONFIG_DIR/mango/waybar/config.jsonc" ]]; then
+        run "strip waybar output line" sed -i '/"output":/d' "$CONFIG_DIR/mango/waybar/config.jsonc"
+    fi
+    if [[ -f "$CONFIG_DIR/mako/config" ]]; then
+        run "strip mako output line" sed -i '/^output=/d' "$CONFIG_DIR/mako/config"
+    fi
+    if [[ -f "$CONFIG_DIR/mango/scripts/fullscreendnd.sh" ]]; then
+        run "strip hardcoded monitor" sed -i '/^MAIN_MON=/d' "$CONFIG_DIR/mango/scripts/fullscreendnd.sh"
+    fi
 fi
 
 # Hardware-dependent waybar modules
@@ -455,19 +612,12 @@ else
     warn "mango/waybar/config.jsonc not found, skipping hardware-specific waybar tweaks"
 fi
 
-# Strip scripts
-if [[ -f "$CONFIG_DIR/mango/scripts/fullscreendnd.sh" ]]; then
-    run "strip hardcoded monitor" sed -i '/^MAIN_MON=/d' "$CONFIG_DIR/mango/scripts/fullscreendnd.sh"
-else
-    warn "mango/scripts/fullscreendnd.sh not found, skipping"
-fi
-
 # gpu-screen-recorder defaults to HEVC, check GPU support
 if [[ -f "$CONFIG_DIR/mango/scripts/screenrecord.sh" ]]; then
     if gpu_supports_h265; then
-        info "  GPU supports H.265 encoding - keeping HEVC recording codec"
+        info "  GPU supports H265 encoding - keeping HEVC recording codec"
     else
-        info "  GPU lacks H.265 encoding - switching screenrecord.sh to H.264"
+        info "  GPU lacks H265 encoding - switching screenrecord.sh to H264"
         run "use h264 in screenrecord.sh" sed -i \
             's/^VIDEO_CODEC="hevc"/VIDEO_CODEC="h264"/' \
             "$CONFIG_DIR/mango/scripts/screenrecord.sh"
@@ -510,16 +660,52 @@ else
     warn "mango/autostart.sh not found, skipping"
 fi
 
-# hypr/hyprlock.conf - remove monitor-only background blocks, then strip monitor= lines
+# hypr/hyprlock.conf - point monitor references at the detected outputs
 if [[ -f "$CONFIG_DIR/hypr/hyprlock.conf" ]]; then
-    run "strip monitor-only blocks from hyprlock.conf" python3 -c "
+    SECONDARY_NAME=""
+    if ((${#SECONDARY_MONITORS[@]} > 0)); then
+        IFS=: read -r SECONDARY_NAME _ _ _ <<< "${SECONDARY_MONITORS[0]}"
+    fi
+    run "apply monitor config to hyprlock.conf" env \
+        HYPRLOCK_CONFIG="$CONFIG_DIR/hypr/hyprlock.conf" \
+        LOCK_PRIMARY="$PRIMARY_MONITOR" \
+        LOCK_SECONDARY="$SECONDARY_NAME" python3 - <<'PY'
+import os
 import re
-f = '$CONFIG_DIR/hypr/hyprlock.conf'
-t = open(f).read()
-t = re.sub(r'\nbackground \{[^}]*\}', lambda m: '' if 'path =' not in m.group() else m.group(), t)
-t = re.sub(r'[ \t]*monitor = [^\n]*\n', '', t)
-open(f, 'w').write(t)
-"
+
+path = os.environ["HYPRLOCK_CONFIG"]
+primary = os.environ.get("LOCK_PRIMARY", "")
+secondary = os.environ.get("LOCK_SECONDARY", "")
+mapping = {"DP-2": primary, "DP-1": secondary}  # names used in the shipped dotfiles
+
+with open(path) as f:
+    t = f.read()
+
+# Keep the wallpaper background; drop the solid-colour background when there
+# is no second monitor to place it on.
+def keep_background(m):
+    block = m.group()
+    if "path =" in block or secondary:
+        return block
+    return ""
+
+t = re.sub(r"\nbackground \{[^}]*\}", keep_background, t)
+
+# Rewrite all monitor = lines in one pass so a swapped DP-1/DP-2 mapping
+# cannot cascade into the other output.
+monitor_re = re.compile(r"(?m)^([ \t]*)monitor[ \t]*=[ \t]*([^\n]+)\n")
+
+def rewrite(m):
+    indent, old = m.group(1), m.group(2).strip()
+    new = mapping.get(old, old)
+    if not new:
+        return ""
+    return f"{indent}monitor = {new}\n"
+
+t = monitor_re.sub(rewrite, t)
+with open(path, "w") as f:
+    f.write(t)
+PY
 
     # The layout is tuned for 1440p - scale the pixel values to the real display height
     HYPRLOCK_HEIGHT="$(primary_display_height)"
