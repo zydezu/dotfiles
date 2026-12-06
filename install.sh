@@ -331,7 +331,7 @@ packages=(
     gvfs-afc gvfs-dnssd gvfs-gphoto2 gvfs-mtp gvfs-nfs gvfs-smb gvfs-wsdd
 
     # Terminals, shell & CLI tools
-    alacritty bat edid-decode eza fastfetch fd fish github-cli starship uv zed
+    alacritty bat edid-decode eza fastfetch fd fish github-cli pciutils starship uv zed
 
     # File manager & utilities
     actions-for-nautilus-git baobab file-roller gnome-font-viewer nautilus p7zip unrar unzip warehouse

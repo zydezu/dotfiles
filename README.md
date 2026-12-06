@@ -126,9 +126,9 @@ yay -S \
     cachy-update desktop-file-utils
 ```
 
-`install.sh` also installs `yay` if missing. Steam, proton-cachyos-slr, gamescope,
+`install.sh` also installs `yay` if missing. Steam, proton-cachyos-slr/proton-cachyos-native, gamescope,
 Discord, `aur/warp-cli`, yt-dlp/gallery-dl and Tailscale are only installed if you
-answer yes to their prompts. It registers `winrun.desktop` as the default handler
+answer `Y` to their prompts. It registers `winrun.desktop` as the default handler
 for Windows executables and scripts, and creates `~/.protonprefix/pfx`, which
 Proton requires before it will start.
 
