@@ -99,7 +99,7 @@ yay -S \
     `# application launcher` \
     rofi rofi-power-menu \
     `# screenshots, screen recording & input` \
-    gpu-screen-recorder grim slurp swappy wayfreeze wtype \
+    grim slurp swappy wayfreeze wtype \
     `# clipboard` \
     clipse wl-clip-persist wl-clipboard \
     `# audio, video & display` \

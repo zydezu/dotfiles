@@ -30,6 +30,9 @@ FONTS_SHA256="71cad5cdd0be523ccfc6babce8f61d7f35537d5d6f6d233954e568bb126d7b30"
 ICONS_URL="$ASSETS_URL/Neuwaita.7z"
 ICONS_SHA256="e14c33fbaacb0ba7a5818474d40140bc734a89a691dacdcc67645d20e53ff7a3"
 
+# Patched gpu-screen-recorder (with hvc1 tags so videos work on Apple devices)
+GSR_SOURCE_REPO="${GSR_SOURCE_REPO:-https://github.com/zydezu/gpu-screen-recorder-hvc1-tag-patch}"
+
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; BOLD='\033[1m'; NC='\033[0m'
 info() { echo -e "$(timestamp) ${GREEN}[+]${NC} $*"; }
 warn() { echo -e "$(timestamp) ${YELLOW}[!]${NC} $*"; }
@@ -302,7 +305,7 @@ packages=(
     dex xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr xdg-terminal-exec-git
 
     # Authentication, locking & idle
-    cachyos/wayland-pipewire-idle-inhibit gnome-keyring hypridle hyprlock xfce-polkit
+    cachyos/wayland-pipewire-idle-inhibit gnome-keyring gnome-disk-utility hypridle hyprlock xfce-polkit
 
     # Bar, wallpapers, themes & fonts
     adw-gtk-theme adwaita-fonts matugen noto-fonts swaybg ttf-jetbrains-mono-nerd waybar waypaper
@@ -314,7 +317,7 @@ packages=(
     rofi rofi-power-menu
 
     # Screenshots, screen recording & input
-    gpu-screen-recorder grim slurp swappy wayfreeze wtype
+    grim slurp swappy wayfreeze wtype
 
     # Clipboard
     clipse wl-clip-persist wl-clipboard
@@ -350,7 +353,38 @@ packages=(
     # System maintenance
     cachy-update desktop-file-utils
 )
+
+if has_dedicated_gpu; then
+    info "Dedicated GPU detected - installing lact"
+    packages+=(lact)
+fi
+
+# Dependencies for the patched gpu-screen-recorder source build.
+gsr_build_packages=(
+    meson ninja ffmpeg
+    libx11 libxcomposite libxrandr libxfixes libxdamage
+    libva libpulse libdrm wayland dbus libcap libpipewire
+    vulkan-headers linux-api-headers
+)
+packages+=( "${gsr_build_packages[@]}" )
 run "install packages" yay -S --needed --noconfirm "${packages[@]}"
+
+# Build from git source, then discard it.
+gsr_src="$(mktemp -d)"
+if run "clone gpu-screen-recorder" git clone --depth 1 "$GSR_SOURCE_REPO" "$gsr_src"; then
+    info "Building patched gpu-screen-recorder (hvc1 tag)..."
+    if run "build gpu-screen-recorder" sudo "$gsr_src/install.sh"; then
+        for pkg in "${gsr_build_packages[@]}"; do
+            required="$(pacman -Qi "$pkg" 2>/dev/null | sed -n 's/^Required By[[:space:]]*:[[:space:]]*//p')"
+            if [[ -z "$required" || "$required" == "None" ]]; then
+                run "remove $pkg" sudo pacman -R --noconfirm "$pkg"
+            fi
+        done
+    fi
+else
+    FAILURES+=("clone gpu-screen-recorder")
+fi
+run "clean up gpu-screen-recorder source" sudo rm -rf "$gsr_src"
 
 # Detect displays with edid-decode
 info "Detecting connected monitors..."
