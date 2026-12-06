@@ -1,14 +1,14 @@
 # Dotfiles
 
-Personal dotfiles for mangowc on Arch Linux (my personal system uses CachyOS, which is based on Arch).
+Personal dotfiles for [mangowc](https://github.com/mangowm/mango) on Arch Linux (my personal system uses CachyOS, which is based on Arch).
 
 <img width="2560" height="1440" alt="image" src="https://raw.githubusercontent.com/zydezu/dotfiles/main/screenshot.png" />
 
 ## Overview
 
-- **WM**: mangowc (Wayland)
+- **WM**: [mangowc](https://github.com/mangowm/mango) (Wayland)
 - **Shell**: Fish with [Starship](https://starship.rs)
-- **Terminal**: Alacritty
+- **Terminal**: [Alacritty](https://alacritty.org/)
 - **Theme**: Material You theme generated via [Matugen](https://github.com/InioX/matugen)
 - **Icons**: [Neuwaita](https://github.com/RusticBard/neuwaita)
 - **Notifications**: [mako](https://github.com/emersion/mako)
@@ -31,10 +31,10 @@ Personal dotfiles for mangowc on Arch Linux (my personal system uses CachyOS, wh
 | `matugen/` | [Color theming](https://github.com/InioX/matugen) |
 | `qt5ct/`, `qt6ct/` | Qt theming |
 | `rofi/` | [App launcher](https://github.com/davatorium/rofi) |
-| `starship/` | Shell prompt |
+| `starship/` | [Shell prompt](https://starship.rs/) |
 | `swappy/` | [Screenshot markup](https://github.com/jtheoof/swappy) |
 | `waypaper/` | [Wallpaper](https://github.com/anufrievroman/waypaper) |
-| `wiremix/` | PipeWire audio mixer TUI |
+| `wiremix/` | [PipeWire audio mixer TUI](https://github.com/tsowell/wiremix) |
 | `wlctl/` | [TUI Wi-Fi manager](https://github.com/aashish-thapa/wlctl) |
 | `xdg-desktop-portal/` | [Portal config](https://github.com/flatpak/xdg-desktop-portal) |
 | `zed/` | [Code editor](https://github.com/zed-industries/zed) |
@@ -44,7 +44,7 @@ Personal dotfiles for mangowc on Arch Linux (my personal system uses CachyOS, wh
 
 The `mpv/` config is cloned from
 [zydezu/mpvconfig](https://github.com/zydezu/mpvconfig) at install time, 
-along with [zydezu/gpu-screen-recorder-hvc1-tag-patch](https://github.com/zydezu/gpu-screen-recorder-hvc1-tag-patch).
+same with [zydezu/gpu-screen-recorder-hvc1-tag-patch](https://github.com/zydezu/gpu-screen-recorder-hvc1-tag-patch).
 
 ## Installation
 
@@ -61,8 +61,7 @@ cd dotfiles
 This installs the packages (listed below), copies configs into `~/.config`, and downloads the
 font and icon archives from the [Assets release](https://github.com/zydezu/dotfiles/releases/tag/Assets). 
 
-It also prompts for Steam/gamescope, Discord, Cloudflare Warp,
-yt-dlp/gallery-dl and Tailscale, and offers a **low end mode** that
+It also prompts for Steam/gamescope + [Proton-CachyOS](https://github.com/CachyOS/proton-cachyos), Discord, Cloudflare Warp, yt-dlp/gallery-dl and Tailscale, and offers a **low end mode** that
 disables mango blur/shadows/animations, GTK and hyprlock animations, hyprlock blur, and
 slows waybar polling while dropping its VRAM and gamepad modules.
 
