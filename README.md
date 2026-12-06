@@ -40,17 +40,17 @@ Personal dotfiles for mangowc on Arch Linux (my personal system uses CachyOS, wh
 | `zed/` | [Code editor](https://github.com/zed-industries/zed) |
 | `mimeapps.list` | Default mimetype associations, including Windows `.exe` via `winrun` |
 | `xdg-terminals.list` | Default terminal for `xdg-terminal-exec` |
-| `_setup/` | Installer assets: local scripts, desktop entries, fish overrides, SDDM themes, templates and extension configs |
+| `_setup/` | Installer assets: local scripts, desktop entries, fish overrides, SDDM themes, templates and browser extension configs |
 
-Config not in this repo - `mpv/` is cloned from
-[zydezu/mpvconfig](https://github.com/zydezu/mpvconfig) at install time, and
-`gpu-screen-recorder` has no config to keep.
+The `mpv/` config is cloned from
+[zydezu/mpvconfig](https://github.com/zydezu/mpvconfig) at install time, 
+along with [zydezu/gpu-screen-recorder-hvc1-tag-patch](https://github.com/zydezu/gpu-screen-recorder-hvc1-tag-patch).
 
 ## Installation
 
 ### Automated install
 
-On a fresh CachyOS/Arch install:
+On a fresh Arch/CachyOS install:
 
 ```bash
 git clone https://github.com/zydezu/dotfiles.git
@@ -58,31 +58,37 @@ cd dotfiles
 ./install.sh
 ```
 
-This installs the packages below, copies configs into `~/.config`, and downloads the
-font and icon archives from the
-[Assets release](https://github.com/zydezu/dotfiles/releases/tag/Assets)
-(checksum-verified). It prompts for Steam/gamescope, Discord, Cloudflare Warp,
-yt-dlp/gallery-dl and Tailscale, and offers a **low end mode** (off by default) that
+This installs the packages (listed below), copies configs into `~/.config`, and downloads the
+font and icon archives from the [Assets release](https://github.com/zydezu/dotfiles/releases/tag/Assets). 
+
+It also prompts for Steam/gamescope, Discord, Cloudflare Warp,
+yt-dlp/gallery-dl and Tailscale, and offers a **low end mode** that
 disables mango blur/shadows/animations, GTK and hyprlock animations, hyprlock blur, and
 slows waybar polling while dropping its VRAM and gamepad modules.
 
-The installer also configures SDDM with a Wayland greeter running `mango`
-(the same compositor as the desktop session), using the NieR theme. logind handles the greeter session's device access and
-runtime directory. No monitor layout or refresh-rate configuration is included —
-add that manually on machines that need it.
+`winrun.desktop` is registered as the default handler
+for Windows executables and scripts, and creates `~/.protonprefix/pfx`, which
+Proton requires before it will start.
 
-The installer reboots at the end. After logging in, `post-install.sh` runs
+The install script detects the currently connected monitors and writes config files to fit that,
+so later, make sure `mango/monitor.toml` matches your preferred display setup. The 'best' display
+is chosen to be the primary display, with secondarily displays being placed to the left. Check
+the configs in `mango`, `waybar`, `hypr` and `mako` to change primary display settings.
+
+The installer also configures SDDM with a Wayland greeter, using the 
+[NieR automata theme](https://github.com/Darkkal44/qylock/tree/main/themes/nier-automata).
+
+The installer reboots at the end, and after logging in, `post-install.sh` runs
 automatically once in a terminal to generate the theme, finish Tailscale/Warp setup,
 disable copy-on-write for the Steam library on btrfs, and remove the cloned dotfiles
 directory. It removes its own autostart entry when done, so it won't run on later
-logins; run `~/post-install.sh` manually if you need it again.
+logins.
 
-> **Warning:** `install.sh` replaces existing files in `~/.config` without backing them up.
-> Review the script, and back up your configs first if this is not a fresh system.
+> [!WARNING]
+> `install.sh` replaces existing files in `~/.config` without backing them up.
+> Please back up your configs first if this is not a fresh system.
 
-### Packages (manual)
-
-If you prefer to install packages yourself, or want to see what `install.sh` pulls in:
+### Package list
 
 ```bash
 yay -S \
@@ -126,27 +132,14 @@ yay -S \
     cachy-update desktop-file-utils
 ```
 
-`install.sh` also installs `yay` if missing. Steam, proton-cachyos-slr/proton-cachyos-native, gamescope,
-Discord, `aur/warp-cli`, yt-dlp/gallery-dl and Tailscale are only installed if you
-answer `Y` to their prompts. It registers `winrun.desktop` as the default handler
-for Windows executables and scripts, and creates `~/.protonprefix/pfx`, which
-Proton requires before it will start.
+### Applying Theme
 
-### Copy Configs
-
-```bash
-./copy.sh
-```
-
-Run this script to copy the specified configs from `~/.config` to the dotfiles repo.
-
-### Apply Theme
-
-Use waypaper to change the wallpaper and generate the corresponding matugen theme from it, applying to all configured applications.
+Use [waypaper](https://github.com/anufrievroman/waypaper) to change the wallpaper, 
+automatically generating a [matugen](https://github.com/InioX/matugen) theme from it, and applying to all configured applications.
 
 ## Keybinds
 
-### Apps
+### Applications
 
 Binds to launch various applications.
 
@@ -186,6 +179,8 @@ Tags are numbered from 1 to 9, they act like separate workspaces.
 |-----|--------|
 | <kbd>Super</kbd> + <kbd>Left</kbd> | Switch tags to the left |
 | <kbd>Super</kbd> + <kbd>Right</kbd> | Switch tags to the right |
+| <kbd>Super</kbd> + <kbd>Scroll Up</kbd> | Switch tags to the left |
+| <kbd>Super</kbd> + <kbd>Scroll Down</kbd> | Switch tags to the right |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Left</kbd> | Move window to the left tag |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Right</kbd> | Move window to the right tag |
 | <kbd>Super</kbd> + <kbd>1-9</kbd> | Switch to numbered tag (follow the window) |
@@ -199,15 +194,12 @@ Tags are numbered from 1 to 9, they act like separate workspaces.
 | <kbd>Super</kbd> + <kbd>q</kbd> | Kill focused client |
 | <kbd>Super</kbd> + <kbd>Tab</kbd> | Toggle overview |
 | <kbd>Alt</kbd> + <kbd>Tab</kbd> | Cycle windows within the overview |
-| <kbd>Super</kbd> + <kbd>g</kbd> | Toggle global, then overlay |
+| <kbd>Super</kbd> + <kbd>g</kbd> | Toggle global, then overlay (essentially, pinning a window) |
 | <kbd>Super</kbd> + <kbd>f</kbd> | Toggle floating |
 | <kbd>Super</kbd> + <kbd>t</kbd> | Switch layout |
 | <kbd>Super</kbd> + <kbd>m</kbd> | Minimize window |
 | <kbd>Super</kbd> + <kbd>n</kbd> | Restore minimized |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>m</kbd> | Toggle scratchpad |
-
-`Super+g` is bound twice — `toggleglobal` then `toggleoverlay` — so the first
-press toggles global and the second toggles the overlay.
 
 ### Window Movement / Swap
 
@@ -224,7 +216,7 @@ press toggles global and the second toggles the overlay.
 
 | Key | Action |
 |-----|--------|
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>r</kbd> | Reload config |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>r</kbd> | Reload config ([mangowm](https://github.com/mangowm/mango) reload configs automatically) |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>w</kbd> | Reload waybar |
 
 ### Gaps
@@ -262,15 +254,12 @@ press toggles global and the second toggles the overlay.
 
 | Setting | Value |
 |---------|-------|
-| Keyboard layout | gb (compose on Menu) |
+| Keyboard layout | gb (compose on `Menu`) |
 | Mouse natural scroll | Off |
 | Trackpad natural scroll | On |
 | Disable while typing | Off |
 
-See `mango/binds.toml` for the full list.
+## Bugs and Suggestions
 
-Before starting mangowm, make sure `mango/monitor.toml` matches your display setup so the desktop loads correctly.
-
-## Things To Check
-
-`install.sh` detects the connected outputs with `edid-decode`, treating the display with the highest resolution/refresh rate as the primary display. It then rewrites scripts accordingly. Additional displays are placed to its left starting at `x = 0`, vertically centred against the primary. Set `PRIMARY_MONITOR_OVERRIDE=<connector>` to force a different primary. If no display is detected, hardcoded monitor lines are stripped instead.
+If you encounter any issues or have any suggestions,
+please open an [issue](https://github.com/zydezu/dotfiles/issues).

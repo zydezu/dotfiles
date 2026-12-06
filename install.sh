@@ -51,6 +51,23 @@ run() {
     return 1
 }
 
+# Deleting the last entry in a JSONC list/key block leaves a trailing comma on
+# the new last item. Strip those so waybar still parses the config.
+normalize_json_trailing_commas() {
+    python3 - "$1" <<'PY'
+import re
+import sys
+
+path = sys.argv[1]
+with open(path) as f:
+    text = f.read()
+cleaned = re.sub(r',(\s*(?://[^\n]*\n)?\s*[\]}])', r'\1', text)
+if cleaned != text:
+    with open(path, 'w') as f:
+        f.write(cleaned)
+PY
+}
+
 # True when a discrete GPU is present (the VRAM module is powered by nvidia-smi)
 has_dedicated_gpu() {
     if command -v nvidia-smi &>/dev/null && [[ -n "$(nvidia-smi -L 2>/dev/null)" ]]; then
@@ -606,6 +623,7 @@ else
     fi
     if [[ -f "$CONFIG_DIR/mango/waybar/config.jsonc" ]]; then
         run "strip waybar output line" sed -i '/"output":/d' "$CONFIG_DIR/mango/waybar/config.jsonc"
+        run "normalize waybar trailing commas" normalize_json_trailing_commas "$CONFIG_DIR/mango/waybar/config.jsonc"
     fi
     if [[ -f "$CONFIG_DIR/mako/config" ]]; then
         run "strip mako output line" sed -i '/^output=/d' "$CONFIG_DIR/mako/config"
@@ -642,6 +660,7 @@ if [[ -f "$WAYBAR_CONFIG" ]]; then
         -e 's|"on-click": "~/.config/mango/scripts/popup-toggle.sh storagetui"|"on-click": "baobab"|' \
         -e '/^[[:space:]]*"on-click-right": "baobab",\{0,1\}$/d' \
         "$WAYBAR_CONFIG"
+    run "normalize waybar trailing commas" normalize_json_trailing_commas "$WAYBAR_CONFIG"
 else
     warn "mango/waybar/config.jsonc not found, skipping hardware-specific waybar tweaks"
 fi
