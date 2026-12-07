@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Refer to 'man gpu-screen-recorder' for more details about these options
 FPS=60 # The frame rate to record at
-VIDEO_CODEC="hevc" # Recording codec, such as h264, hevc or av1
+VIDEO_CODEC="hevc" # Recording codec, such as h264, hevc or av1 (append with _vulkan to use vulkan video encoding)
 AUDIO_CODEC="opus" # The audio codec to use, it can be opus or aac
 QUALITY="high" # Can be medium, high, very_high, ultra
 MODE="$1"

@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Make Waybar's wlr/taskbar resolve the right desktop entry (and icon).
 
-This only touches files that are missing or out of date. Run after
-installing games or adding Steam shortcuts.
+Writes alias .desktop files for window ids (StartupWMClass, steam_app_<id>)
+that don't match an existing desktop entry, and generates Steam icons at all
+hicolor sizes. Only touches files that are missing or out of date.
+
+Run at login and whenever a new game/application is installed. A systemd user
+path unit handles the "whenever" part.
 """
 
 import configparser
-import glob
 import os
 import re
 import shutil
@@ -14,33 +17,41 @@ import subprocess
 import sys
 
 HOME = os.path.expanduser("~")
-APPS_DIR = os.path.join(HOME, ".local/share/applications")
-ICONS_DIR = os.path.join(HOME, ".local/share/icons/hicolor")
-STEAM_CACHE = os.path.join(HOME, ".local/share/Steam/appcache/librarycache")
-ICON_SIZES = [16, 24, 32, 48, 64, 96, 128, 160, 192, 256]
+DATA_HOME = os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local/share")
+APPS_DIR = os.path.join(DATA_HOME, "applications")
+ICONS_DIR = os.path.join(DATA_HOME, "icons", "hicolor")
+ICON_SIZES = (16, 24, 32, 48, 64, 96, 128, 160, 192, 256)
+DESKTOP_SUFFIX = ".desktop"
 ALIAS_MARKER = "X-Waybar-AppId-Alias"
+MAGICK = shutil.which("magick")
 
-DATA_DIRS = [os.path.join(HOME, ".local/share/applications"), "/usr/local/share/applications",
-             "/usr/share/applications"]
-for p in filter(None, os.environ.get("XDG_DATA_DIRS", "").split(":")):
-    d = os.path.join(p, "applications")
-    if d not in DATA_DIRS:
-        DATA_DIRS.append(d)
+DATA_DIRS = [APPS_DIR]
+for p in ["/usr/local/share", "/usr/share"] + os.environ.get("XDG_DATA_DIRS", "").split(":"):
+    if p:
+        d = os.path.join(p, "applications")
+        if d not in DATA_DIRS:
+            DATA_DIRS.append(d)
 
 
 def read_entry(path):
+    """Read a desktop entry with a single file open."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            raw = f.read()
+    except OSError:
+        return None
+    # Some generated entries start with a shebang, which configparser rejects.
+    lines = [line for line in raw.splitlines() if not line.startswith("#!")]
     cp = configparser.ConfigParser(interpolation=None, strict=False)
     try:
-        with open(path, encoding="utf-8") as f:
-            cp.read_file(f)
-    except Exception:
+        cp.read_string("\n".join(lines))
+    except configparser.Error:
         return None
     if not cp.has_section("Desktop Entry"):
         return None
     d = cp["Desktop Entry"]
-    with open(path, encoding="utf-8") as f:
-        wmclasses = [line.split("=", 1)[1].strip().rstrip(";") for line in f
-                     if line.startswith("StartupWMClass=")]
+    wmclasses = [line.split("=", 1)[1].strip().rstrip(";") for line in lines
+                 if line.startswith("StartupWMClass=")]
     return {
         "name": d.get("Name", ""),
         "icon": d.get("Icon", ""),
@@ -53,8 +64,28 @@ def read_entry(path):
     }
 
 
-def write_alias(app_id, src):
-    dest = os.path.join(APPS_DIR, app_id + ".desktop")
+def scan_desktop_files():
+    """Return (entries in XDG_DATA_HOME, ids owned by other data dirs)."""
+    entries = {}
+    taken = set()
+    for d in DATA_DIRS:
+        try:
+            names = os.listdir(d)
+        except OSError:
+            continue
+        for name in names:
+            if not name.endswith(DESKTOP_SUFFIX):
+                continue
+            app_id = name[:-len(DESKTOP_SUFFIX)]
+            if d == APPS_DIR:
+                entries.setdefault(app_id, read_entry(os.path.join(d, name)))
+            else:
+                taken.add(app_id)
+    return entries, taken
+
+
+def write_alias(app_id, src, wmclass=None):
+    dest = os.path.join(APPS_DIR, app_id + DESKTOP_SUFFIX)
     content = (
         "[Desktop Entry]\n"
         "Type=Application\n"
@@ -64,69 +95,83 @@ def write_alias(app_id, src):
         f"Icon={src['icon']}\n"
         + (f"Categories={src['categories']}\n" if src["categories"] else "")
         + f"Terminal={src['terminal']}\n"
-        f"StartupWMClass={src['wmclass'][0] if src['wmclass'] else app_id}\n"
+        f"StartupWMClass={wmclass or (src['wmclass'][0] if src['wmclass'] else app_id)}\n"
         + "NoDisplay=true\n"
         f"{ALIAS_MARKER}=true\n"
     )
-    if os.path.exists(dest):
+    try:
         with open(dest, encoding="utf-8") as f:
             if f.read() == content:
                 return False
+    except OSError:
+        pass
     with open(dest, "w", encoding="utf-8") as f:
         f.write(content)
     return True
 
 
-def app_id_taken(app_id):
-    for d in DATA_DIRS:
-        path = os.path.join(d, app_id + ".desktop")
-        if not os.path.exists(path):
-            continue
-        if d == APPS_DIR:
-            existing = read_entry(path)
-            if existing and existing["alias"]:
-                continue  # ours, may be rewritten
-        return True
-    return False
+def steam_roots():
+    roots = []
+    for p in (os.path.join(DATA_HOME, "Steam"),
+              os.path.join(HOME, ".steam", "steam"),
+              os.path.join(HOME, "steam", "steam")):
+        real = os.path.realpath(p)
+        if real not in roots and os.path.isdir(real):
+            roots.append(real)
+    return roots
 
 
-def steam_icon_source(app_id):
+def steam_icon_source(steam_id):
+    """Find a square Steam client icon; no external `identify` call needed."""
     for size in reversed(ICON_SIZES):
-        p = os.path.join(ICONS_DIR, f"{size}x{size}/apps", f"steam_icon_{app_id}.png")
-        if os.path.exists(p):
+        p = os.path.join(ICONS_DIR, f"{size}x{size}", "apps", f"steam_icon_{steam_id}.png")
+        if os.path.isfile(p):
             return p
-    cache = os.path.join(STEAM_CACHE, app_id)
-    if os.path.isdir(cache):
-        for f in glob.glob(os.path.join(cache, "*.jpg")):
+
+    for root in steam_roots():
+        cache = os.path.join(root, "appcache", "librarycache")
+        flat = os.path.join(cache, f"{steam_id}_icon.jpg")  # current Steam layout
+        if os.path.isfile(flat):
+            return flat
+        app_dir = os.path.join(cache, steam_id)             # older layout
+        if os.path.isdir(app_dir):
             try:
-                wh = subprocess.run(["identify", "-format", "%wx%h", f], capture_output=True,
-                                    text=True, check=True).stdout
-            except Exception:
+                names = os.listdir(app_dir)
+            except OSError:
                 continue
-            if wh in ("32x32", "64x64", "128x128", "256x256"):
-                return f
+            named = os.path.join(app_dir, f"{steam_id}_icon.jpg")
+            if os.path.isfile(named):
+                return named
+            for name in sorted(names):
+                if "icon" in name.lower() and name.lower().endswith((".jpg", ".png")):
+                    return os.path.join(app_dir, name)
     return None
 
 
-def ensure_steam_icon(app_id):
-    have = {s for s in ICON_SIZES if os.path.exists(
-        os.path.join(ICONS_DIR, f"{s}x{s}/apps", f"steam_icon_{app_id}.png"))}
-    if have >= set(ICON_SIZES):
+def ensure_steam_icon(steam_id):
+    if not MAGICK:
         return 0
-    src = steam_icon_source(app_id)
+    have = {s for s in ICON_SIZES if os.path.isfile(
+        os.path.join(ICONS_DIR, f"{s}x{s}", "apps", f"steam_icon_{steam_id}.png"))}
+    if len(have) == len(ICON_SIZES):
+        return 0
+    src = steam_icon_source(steam_id)
     if not src:
-        return 0
-    if not shutil.which("magick"):
         return 0
     written = 0
     for size in ICON_SIZES:
         if size in have:
             continue
-        out_dir = os.path.join(ICONS_DIR, f"{size}x{size}/apps")
+        out_dir = os.path.join(ICONS_DIR, f"{size}x{size}", "apps")
         os.makedirs(out_dir, exist_ok=True)
-        subprocess.run(["magick", src, "-resize", f"{size}x{size}", "-background", "none",
-                        "-gravity", "center", "-extent", f"{size}x{size}",
-                        os.path.join(out_dir, f"steam_icon_{app_id}.png")], check=True)
+        try:
+            subprocess.run(
+                [MAGICK, src, "-resize", f"{size}x{size}", "-background", "none",
+                 "-gravity", "center", "-extent", f"{size}x{size}",
+                 os.path.join(out_dir, f"steam_icon_{steam_id}.png")],
+                check=True, capture_output=True)
+        except (OSError, subprocess.CalledProcessError):
+            continue
         written += 1
     return written
 
@@ -135,34 +180,40 @@ def main():
     os.makedirs(APPS_DIR, exist_ok=True)
     aliases = 0
     icons = 0
-    seen = {}
+    seen = set()
+    entries, taken = scan_desktop_files()
+    # Every real entry (including unreadable ones) wins over an alias.
+    taken.update(base for base, entry in entries.items() if not (entry and entry["alias"]))
+    sources = {base for base, entry in entries.items() if entry and not entry["alias"]}
 
-    for path in sorted(glob.glob(os.path.join(APPS_DIR, "*.desktop"))):
-        src = read_entry(path)
-        if not src or src["alias"] or not src["icon"]:
+    for base in sorted(sources):
+        src = entries[base]
+        if not src["icon"]:
             continue
-        base = os.path.basename(path)[:-len(".desktop")]
-
         ids = list(src["wmclass"])
-        m = re.search(r"rungameid/(\d+)", src["exec"])
-        if m:
-            app_id = f"steam_app_{m.group(1)}"
-            ids.append(app_id)
-            icons += ensure_steam_icon(m.group(1))
+        match = re.search(r"rungameid/(\d+)", src["exec"])
+        steam_id = match.group(1) if match else None
+        if steam_id:
+            steam_app_id = f"steam_app_{steam_id}"
+            ids.append(steam_app_id)
+            icons += ensure_steam_icon(steam_id)
 
         for app_id in ids:
-            if app_id == base or "/" in app_id or app_id.startswith("."):
+            if not app_id or app_id == base or "/" in app_id or app_id.startswith("."):
                 continue
-            if app_id_taken(app_id) or app_id in seen:
+            if app_id in taken or app_id in seen:
                 continue
-            seen[app_id] = path
-            if write_alias(app_id, src):
+            seen.add(app_id)
+            # Proton windows report steam_app_<id>, not the source's WM_CLASS.
+            wmclass = f"steam_app_{steam_id}" if app_id == f"steam_app_{steam_id}" else None
+            if write_alias(app_id, src, wmclass):
                 aliases += 1
 
     if icons:
         subprocess.run(["gtk-update-icon-cache", "-f", "-t", ICONS_DIR],
                        capture_output=True)
     print(f"aliases written: {aliases}, icons written: {icons}")
+    return 0
 
 
 if __name__ == "__main__":

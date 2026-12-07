@@ -20,7 +20,7 @@
 # Terminal
 "SUPER+Return" = "spawn,$term_bin"
 
-# Apps
+# Applications
 "SUPER+b" = "spawn,helium-browser --enable-features=VaapiOnNvidiaGPUs,AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL --ignore-gpu-blocklist --ozone-platform=wayland"
 "SUPER+d" = "spawn,discord --enable-features=VaapiOnNvidiaGPUs,VaapiVideoDecoder,VaapiIgnoreDriverChecks,AcceleratedVideoDecodeLinuxGL"
 "SUPER+e" = "spawn,nautilus --new-window"
