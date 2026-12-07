@@ -1,5 +1,6 @@
 import QtQuick 2.15
 import QtQuick.Window 2.15
+import QtGraphicalEffects 1.15
 import SddmComponents 2.0
 
 Rectangle {
@@ -49,14 +50,11 @@ Rectangle {
         }
     }
 
-    Repeater {
+    ListView {
         id: sessionHelper
-        model: sessionModel
+        model: sessionModel; currentIndex: root.sessionIndex
+        visible: false; width: 0; height: 0
         delegate: Item { property string sName: model.name || "" }
-        function nameAt(idx) {
-            var item = (idx >= 0 && idx < count) ? itemAt(idx) : null
-            return item ? item.sName : ""
-        }
     }
 
     Rectangle {
@@ -677,7 +675,7 @@ Rectangle {
                             id: btnRect
                             width: parent.width; height: 28 * s; color: bMa.pressed ? "#4a4840" : bMa.containsMouse ? "#3a3830" : "#2c2a24"; border.color: bMa.containsMouse ? root.nierAccent : root.nierBorder; border.width: 1
                             Rectangle { width: 3 * s; height: parent.height; color: bMa.containsMouse ? root.nierAccent : root.nierBorder }
-                            Text { anchors.verticalCenter: parent.verticalCenter; anchors.left: parent.left; anchors.leftMargin: 12 * s; font.family: root.fontName; font.pixelSize: 11 * s; font.letterSpacing: 0.8; color: bMa.containsMouse ? root.nierAccent : "#b0ac94"; text: modelData.action === "session" ? "◆ Session: " + (sessionHelper.nameAt(root.sessionIndex) || "—") : "◆ " + modelData.label }
+                            Text { anchors.verticalCenter: parent.verticalCenter; anchors.left: parent.left; anchors.leftMargin: 12 * s; font.family: root.fontName; font.pixelSize: 11 * s; font.letterSpacing: 0.8; color: bMa.containsMouse ? root.nierAccent : "#b0ac94"; text: modelData.action === "session" ? "◆ Session: " + (sessionHelper.currentItem ? sessionHelper.currentItem.sName : "—") : "◆ " + modelData.label }
 
                             MouseArea { 
                                 id: bMa; anchors.fill: parent; hoverEnabled: true 
