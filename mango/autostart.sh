@@ -19,7 +19,7 @@ waybar -c ~/.config/mango/waybar/config.jsonc -s ~/.config/mango/waybar/style.cs
 wl-clip-persist --clipboard regular --reconnect-tries 0 >/dev/null 2>&1 &
 clipse -listen >/dev/null 2>&1 &
 
-# suppress notifications in fullscreen 2>&1 &
+# suppress notifications in fullscreen
 ~/.config/mango/scripts/fullscreendnd.sh >/dev/null 2>&1 &
 
 # load autostart programs (respects Hidden/NoDisplay/OnlyShowIn/NotShowIn/TryExec)
