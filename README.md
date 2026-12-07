@@ -26,7 +26,7 @@ Personal dotfiles for [mangowc](https://github.com/mangowm/mango) on Arch Linux 
 | `fish/` | [Shell](https://github.com/fish-shell/fish-shell) |
 | `gtk-3.0/`, `gtk-4.0/` | GTK settings and theme |
 | `hypr/` | [Hyprlock & hypridle](https://github.com/hyprwm/hyprlock) |
-| `mako/` | [Notification daemon](https://github.com/emersion/mako) config and colors |
+| `mako/` | [Notification daemon](https://github.com/emersion/mako) |
 | `mango/` | [Wayland compositor](https://github.com/mangowm/mango) |
 | `matugen/` | [Color theming](https://github.com/InioX/matugen) |
 | `qt5ct/`, `qt6ct/` | Qt theming |
