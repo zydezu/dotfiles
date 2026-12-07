@@ -945,6 +945,16 @@ then
     FAILURES+=("write SDDM Wayland config")
 fi
 
+# Xsetup is only ever executed by SDDM's X11 display server. Clear it.
+if ! sudo tee /usr/share/sddm/scripts/Xsetup > /dev/null <<'EOF'
+#!/bin/sh
+# Unused: SDDM is configured with DisplayServer=wayland, so Xsetup is never executed.
+EOF
+then
+    error "Failed to clear Xsetup"
+    FAILURES+=("neutralize Xsetup")
+fi
+
 # Steam + gamescope
 read -rp "Install Steam, proton-cachyos-slr/proton-cachyos-slr and gamescope? [y/N] " _steam
 if [[ "$_steam" =~ ^[Yy]$ ]]; then
