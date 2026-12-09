@@ -1,1 +1,1 @@
-source "/home/zy/.deno/env.fish"
+source "$HOME/.deno/env.fish"

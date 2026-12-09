@@ -3,7 +3,6 @@ clipboard_history.json
 tmp_files/
 restore_token
 location.conf
-config-laptop.jsonc
 custom_theme.json
 colors.toml
 colors.conf
@@ -11,6 +10,7 @@ mango-colors.conf
 matugen.json
 bookmarks
 opencode-warp.fish
+fish/fish_variables
 
 # Large assets live on the GitHub "Assets" release, not in git
 _setup/fonts.part*.7z

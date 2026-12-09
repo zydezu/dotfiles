@@ -530,7 +530,7 @@ fi
 run "create proton prefix" mkdir -p "$HOME/.protonprefix/pfx"
 
 # Fix hardcoded /home/zy/ references left in copied configs
-run "fix hardcoded home paths" find "$CONFIG_DIR" -type f \( -name "*.conf" -o -name "*.ini" -o -name "*.json" -o -name "*.jsonc" \) \
+run "fix hardcoded home paths" find "$CONFIG_DIR" -type f \( -name "*.conf" -o -name "*.ini" -o -name "*.json" -o -name "*.jsonc" -o -name "*.fish" \) \
     -exec sed -i "s|/home/zy/|$HOME/|g" {} +
 
 # Configure actions-for-nautilus
