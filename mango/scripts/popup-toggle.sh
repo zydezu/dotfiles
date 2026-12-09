@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Open/close a TUI popup from waybar/swaync and arm focus-loss autohide.
+# Open/close a TUI popup from waybar.
 # Usage: popup-toggle.sh <key>   (key = appid or window title)
 set -u
 

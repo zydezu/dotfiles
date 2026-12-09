@@ -10,6 +10,7 @@ mango-colors.conf
 matugen.json
 bookmarks
 opencode-warp.fish
+settings_backup.json
 fish/fish_variables
 
 # Large assets live on the GitHub "Assets" release, not in git
