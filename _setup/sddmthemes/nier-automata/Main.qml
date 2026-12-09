@@ -4,7 +4,8 @@ import QtGraphicalEffects 1.15
 import SddmComponents 2.0
 
 Rectangle {
-    readonly property real s: Screen.height / 768
+    // Screen.height is 0 while QtWayland has no outputs (placeholder screen)
+    readonly property real s: Screen.height > 0 ? Screen.height / 768 : 1
     id: root
     width:  Screen.width
     height: Screen.height
@@ -30,7 +31,7 @@ Rectangle {
     property real  uiOpacity:    0
     property real  panelOffset:  40 * s
     property real  brandReveal:  0
-    
+
     property int   sessionIndex: (sessionModel && sessionModel.lastIndex >= 0)
                                  ? sessionModel.lastIndex : 0
     property string currentTime: Qt.formatTime(new Date(), "hh:mm")
@@ -70,7 +71,7 @@ Rectangle {
             anchors.fill: parent; opacity: 0.04
             onPaint: {
                 var ctx = getContext("2d"); ctx.strokeStyle = "#000000"; ctx.lineWidth = 1;
-                var step = 40 * s
+                var step = Math.max(1, 40 * s)
                 for (var x = 0; x < width; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke(); }
                 for (var y = 0; y < height; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke(); }
             }
@@ -105,13 +106,14 @@ Rectangle {
             anchors.fill: parent; opacity: 0.05
             onPaint: {
                 var ctx = getContext("2d"); ctx.strokeStyle = "#000000"; ctx.lineWidth = 1;
-                for (var y = 0; y < height; y += 3 * s) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke(); }
+                var step = Math.max(1, 3 * s)
+                for (var y = 0; y < height; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke(); }
             }
         }
     }
 
     // ── DATA PANELS ─────────────────────────────────────────────────────────
-    
+
 
     // Left decorative technical bar
     Rectangle {
@@ -191,8 +193,8 @@ Rectangle {
                 var ctx = getContext("2d")
                 ctx.clearRect(0, 0, width, height)
                 ctx.fillStyle = "#524e3e"
-                var step = 10 * s
-                var count = Math.floor(width / step)
+                var step = Math.max(1, 10 * s)
+                var count = width > 0 ? Math.floor(width / step) : 0
                 var triSize = 3 * s
                 for (var i = 0; i < count; i++) {
                     var x = i * step + 2 * s
@@ -202,7 +204,7 @@ Rectangle {
                     ctx.lineTo(x + triSize, 5 * s)
                     ctx.lineTo(x + triSize/2, 5 * s + triSize)
                     ctx.fill()
-                    
+
                     // bottom row (upward triangles)
                     ctx.beginPath()
                     ctx.moveTo(x, 35 * s)
@@ -273,8 +275,8 @@ Rectangle {
                 var ctx = getContext("2d")
                 ctx.clearRect(0, 0, width, height)
                 ctx.fillStyle = "#524e3e"
-                var step = 10 * s
-                var count = Math.floor(width / step)
+                var step = Math.max(1, 10 * s)
+                var count = width > 0 ? Math.floor(width / step) : 0
                 var triSize = 3 * s
                 for (var i = 0; i < count; i++) {
                     var x = i * step + 2 * s
@@ -284,7 +286,7 @@ Rectangle {
                     ctx.lineTo(x + triSize, 3 * s)
                     ctx.lineTo(x + triSize/2, 3 * s + triSize)
                     ctx.fill()
-                    
+
                     // bottom row
                     ctx.beginPath()
                     ctx.moveTo(x, 33 * s)
@@ -595,7 +597,7 @@ Rectangle {
                     id: statusBox
                     width: parent.width; height: 180 * s
                     color: "transparent"; border.color: root.nierBorder; border.width: 1
-                    
+
                     // Header
                     Rectangle {
                         id: statusHdr; width: parent.width; height: 22 * s; color: root.nierDark
@@ -622,7 +624,7 @@ Rectangle {
                             }
                         }
                     }
-                    
+
                     // HP bar row
                     Item {
                         anchors.bottom: noErr.top; anchors.bottomMargin: 8 * s; anchors.left: parent.left; anchors.leftMargin: 10 * s; anchors.right: parent.right; anchors.rightMargin: 10 * s; height: 26 * s
@@ -677,9 +679,9 @@ Rectangle {
                             Rectangle { width: 3 * s; height: parent.height; color: bMa.containsMouse ? root.nierAccent : root.nierBorder }
                             Text { anchors.verticalCenter: parent.verticalCenter; anchors.left: parent.left; anchors.leftMargin: 12 * s; font.family: root.fontName; font.pixelSize: 11 * s; font.letterSpacing: 0.8; color: bMa.containsMouse ? root.nierAccent : "#b0ac94"; text: modelData.action === "session" ? "◆ Session: " + (sessionHelper.currentItem ? sessionHelper.currentItem.sName : "—") : "◆ " + modelData.label }
 
-                            MouseArea { 
-                                id: bMa; anchors.fill: parent; hoverEnabled: true 
-                                onClicked: { if (modelData.action === "off") sddm.powerOff(); else if (modelData.action === "reboot") sddm.reboot(); else if (modelData.action === "session") { if (sessionModel && sessionModel.rowCount() > 0) root.sessionIndex = (root.sessionIndex + 1) % sessionModel.rowCount(); } } 
+                            MouseArea {
+                                id: bMa; anchors.fill: parent; hoverEnabled: true
+                                onClicked: { if (modelData.action === "off") sddm.powerOff(); else if (modelData.action === "reboot") sddm.reboot(); else if (modelData.action === "session") { if (sessionModel && sessionModel.rowCount() > 0) root.sessionIndex = (root.sessionIndex + 1) % sessionModel.rowCount(); } }
                             }
                         }
                     }
@@ -716,7 +718,7 @@ Rectangle {
                     // ── SATELLITE LINK MODULE ──────────────────────────────────────
                     Rectangle {
                         id: satelliteModule; width: 140 * s; height: 38 * s; color: "transparent"; border.color: root.nierBorder; border.width: 1
-                        
+
                         Column {
                             anchors.fill: parent; anchors.margins: 4 * s; spacing: 3 * s
                             Text { text: "SATELLITE LINK [BUNKER]"; font.family: root.fontName; font.pixelSize: 6 * s; color: root.nierTextMid; font.letterSpacing: 1 }
@@ -744,19 +746,19 @@ Rectangle {
                 width: 300 * s; height: 300 * s
                 radius: width/2; color: "transparent"
                 border.color: root.nierBorder; border.width: 1; opacity: 0.15
-                
+
                 Timer {
                     interval: 50; running: true; repeat: true
                     onTriggered: parent.rotation += 0.2
                 }
             }
-            
+
             // Counter-rotating Inner support ring
             Canvas {
                 anchors.centerIn: parent
                 width: 270 * s; height: 270 * s
                 opacity: 0.1
-                
+
                 onPaint: {
                     var ctx = getContext("2d")
                     ctx.clearRect(0, 0, width, height)
@@ -792,7 +794,7 @@ Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: root.currentTime
                     font.family: root.fontName; font.pixelSize: 42 * s
-                    font.letterSpacing: 2; color: root.nierText; 
+                    font.letterSpacing: 2; color: root.nierText;
                     opacity: 0.9 * root.brandReveal
                 }
                 Text {
@@ -802,7 +804,7 @@ Rectangle {
                     font.letterSpacing: 4; color: root.nierTextMid
                     opacity: 0.7 * root.brandReveal
                 }
-                
+
                 Item { width: 1; height: 16 * s } // Spacer
 
                 Text {
@@ -810,15 +812,15 @@ Rectangle {
                     text: "[ NieR:Automata ]"
                     font.family: root.fontName; font.pixelSize: 22 * s
                     font.letterSpacing: 6; color: root.nierText; opacity: root.brandReveal * 0.85
-                    
+
                     // Left/Right Bracket flash — unfolding effect
-                    Rectangle { 
+                    Rectangle {
                         anchors.left: parent.left; anchors.leftMargin: -30 * s + (18 * s * root.brandReveal)
-                        anchors.verticalCenter: parent.verticalCenter; width: 4 * s; height: 12 * s * root.brandReveal; color: root.nierAccent; opacity: 0.3 
+                        anchors.verticalCenter: parent.verticalCenter; width: 4 * s; height: 12 * s * root.brandReveal; color: root.nierAccent; opacity: 0.3
                     }
-                    Rectangle { 
+                    Rectangle {
                         anchors.right: parent.right; anchors.rightMargin: -30 * s + (18 * s * root.brandReveal)
-                        anchors.verticalCenter: parent.verticalCenter; width: 4 * s; height: 12 * s * root.brandReveal; color: root.nierAccent; opacity: 0.3 
+                        anchors.verticalCenter: parent.verticalCenter; width: 4 * s; height: 12 * s * root.brandReveal; color: root.nierAccent; opacity: 0.3
                     }
                 }
                 Text {
