@@ -7,7 +7,7 @@ mkdir -p -- "$(dirname -- "$LOG_FILE")"
 exec > >(tee >(sed 's/\x1B\[[0-9;]*m//g' > "$LOG_FILE")) 2>&1
 
 timestamp() { date '+%Y-%m-%d %H:%M:%S'; }
-log() { printf '[%s] %s\n' "$(timestamp)" "$*"; }
+log() { printf '[%s] %s\n' "$(timestamp)" "$*" >&2; }
 log "=== dotfiles install started ==="
 log "Log file: $LOG_FILE"
 
