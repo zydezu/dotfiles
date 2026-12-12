@@ -173,20 +173,18 @@ is_floating = 0
 app_id = "steam"
 title = "^Steam Big Picture Mode$"
 
+# Games: keep rendering when hidden, and don't let XDG/XWayland activation
+# requests yank focus/tags back to the game after switching away.
 [[rule.window_rule]]
 idle_inhibit_when_focus = 1
+force_render = 1
+is_tag_silent = 1
 no_border = 1
 no_shadow = 1
 no_blur = 1
 app_id = "^steam_app_.*$"
 
-# Grand Theft Auto IV
 [[rule.window_rule]]
-force_render = 1
-app_id = "^steam_app_12210$"
-
-[[rule.window_rule]]
-idle_inhibit_when_focus = 1
 no_border = 1
 no_shadow = 1
 no_blur = 1
