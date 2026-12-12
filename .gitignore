@@ -13,6 +13,10 @@ opencode-warp.fish
 settings_backup.json
 fish/fish_variables
 
+# Machine-specific webview theme (kept locally, not installed)
+matugen/generic-webview.css
+matugen/templates/webview-generic.css
+
 # Large assets live on the GitHub "Assets" release, not in git
 _setup/fonts.part*.7z
 _setup/fonts.7z

@@ -431,6 +431,16 @@ run "activating cachy-update" cachy-update --tray --enable
 # Copy dotfiles
 info "Copying dotfiles to $CONFIG_DIR..."
 mkdir -p "$CONFIG_DIR"
+
+# The webview theme is machine-specific: remove any stale local source copies
+# so the copy loop below cannot install them again.
+for file in "$DOTFILES_DIR/matugen/generic-webview.css" \
+            "$DOTFILES_DIR/matugen/templates/webview-generic.css"; do
+    if [[ -f "$file" ]]; then
+        run "remove ${file#"$DOTFILES_DIR/"} from dotfiles" rm -f "$file"
+    fi
+done
+
 dirs=(
     actions-for-nautilus alacritty bluetui clipse environment.d fastfetch fish
     hypr mango matugen rofi swappy mako
@@ -701,6 +711,14 @@ machine_scripts=(
 for script in "${machine_scripts[@]}"; do
     if [[ -f "$CONFIG_DIR/mango/scripts/$script" ]]; then
         run "remove mango/scripts/$script" rm -f "$CONFIG_DIR/mango/scripts/$script"
+    fi
+done
+
+# The webview theme belongs to those kiosk scripts - don't install it either.
+for file in "$CONFIG_DIR/matugen/generic-webview.css" \
+            "$CONFIG_DIR/matugen/templates/webview-generic.css"; do
+    if [[ -f "$file" ]]; then
+        run "remove ${file#"$CONFIG_DIR/"}" rm -f "$file"
     fi
 done
 
