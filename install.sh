@@ -85,6 +85,16 @@ has_dedicated_gpu() {
     return 1
 }
 
+# True when the only graphics adapter is an old Intel iGPU (Sandy Bridge or
+# older) with no hardware Vulkan support - it needs the software rasterizer.
+has_old_igpu_without_vulkan() {
+    local adapters
+    has_dedicated_gpu && return 1
+    command -v lspci &>/dev/null || return 1
+    adapters=$(lspci -nn 2>/dev/null | grep -Ei 'VGA compatible controller|Display controller' || true)
+    grep -qiE '\[8086:(0042|0046|0047|0102|0106|010a|0112|0116|0122|0126|27a2|27ae|29c2|29d2|2a02|2a03)\]' <<< "$adapters"
+}
+
 # True when the GPU can hardware-encode H265/HEVC - check every card
 gpu_supports_h265() {
     local encoder device profiles nvinfo matches
@@ -374,6 +384,9 @@ packages=(
 if has_dedicated_gpu; then
     info "Dedicated GPU detected - installing lact"
     packages+=(lact)
+elif has_old_igpu_without_vulkan; then
+    info "Old iGPU without Vulkan detected - installing vulkan-swrast"
+    packages+=(vulkan-swrast)
 fi
 
 # Dependencies for the patched gpu-screen-recorder source build.
