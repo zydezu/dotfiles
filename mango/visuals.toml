@@ -25,6 +25,12 @@ shadows_position_y = 0
 border_radius = 0
 no_radius_when_single = 0
 
+# Alt+Tab (overcircle) / switcher title bar
+title_message_bar_decorate_corner_radius = 0
+title_message_bar_decorate_focus_fg_color = "$accent"
+title_message_bar_decorate_focus_bg_color = "$bar_bg"
+title_message_bar_decorate_font_desc = "JetBrainsMono Nerd Font Bold 13"
+
 # Animations
 animations = 1
 layer_animations = 1

@@ -10,44 +10,44 @@ theme = "matugen"
 inherit = "default"
 
 # Selection indicators
-selector = { fg = "#b9c3ff" }
+selector = { fg = "#c9beff" }
 
 # Tab styling
-tab = { fg = "#c5c5d3" }
-tab_selected = { fg = "#b9c3ff" }
-tab_marker = { fg = "#d6bcf4" }
+tab = { fg = "#c9c4d3" }
+tab_selected = { fg = "#c9beff" }
+tab_marker = { fg = "#e4b8eb" }
 
 # List overflow indicators
-list_more = { fg = "#8f909c" }
+list_more = { fg = "#938f9c" }
 
 # Node info
-node_title = { fg = "#e2e1ef" }
-node_target = { fg = "#c5c5d3" }
+node_title = { fg = "#e6e0ef" }
+node_target = { fg = "#c9c4d3" }
 
 # Volume
-volume = { fg = "#e2e1ef" }
-volume_empty = { fg = "#454651" }
-volume_filled = { fg = "#c9c2ea" }
+volume = { fg = "#e6e0ef" }
+volume_empty = { fg = "#484551" }
+volume_filled = { fg = "#d3bfe6" }
 
 # Peak meter
-meter_inactive = { fg = "#454651" }
-meter_active = { fg = "#d6bcf4" }
+meter_inactive = { fg = "#484551" }
+meter_active = { fg = "#e4b8eb" }
 meter_overload = { fg = "#ffb4ab" }
-meter_center_inactive = { fg = "#8f909c" }
-meter_center_active = { fg = "#523d6c" }
+meter_center_inactive = { fg = "#938f9c" }
+meter_center_active = { fg = "#5c3a65" }
 
 # Config tab
-config_device = { fg = "#e2e1ef" }
-config_profile = { fg = "#c9c2ea" }
+config_device = { fg = "#e6e0ef" }
+config_profile = { fg = "#d3bfe6" }
 
 # Dropdowns
-dropdown_icon = { fg = "#b9c3ff" }
-dropdown_border = { fg = "#8f909c" }
-dropdown_item = { fg = "#e2e1ef" }
-dropdown_selected = { fg = "#00228b", bg = "#b9c3ff" }
-dropdown_more = { fg = "#8f909c" }
+dropdown_icon = { fg = "#c9beff" }
+dropdown_border = { fg = "#938f9c" }
+dropdown_item = { fg = "#e6e0ef" }
+dropdown_selected = { fg = "#2f009b", bg = "#c9beff" }
+dropdown_more = { fg = "#938f9c" }
 
 # Help menu
-help_border = { fg = "#8f909c" }
-help_item = { fg = "#c5c5d3" }
-help_more = { fg = "#8f909c" }
+help_border = { fg = "#938f9c" }
+help_item = { fg = "#c9c4d3" }
+help_more = { fg = "#938f9c" }
