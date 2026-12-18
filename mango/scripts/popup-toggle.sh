@@ -11,7 +11,7 @@ dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 case $key in
     clipse) cmd=(alacritty --class clipse --title clipse -e clipse) ;;
     wiremix) cmd=(alacritty --class wiremix --title wiremix -e wiremix) ;;
-    btop) cmd=(alacritty --title btop -e btop) ;;
+    btoppanel) cmd=(alacritty --title btoppanel -e btop) ;;
     wlctl) cmd=(alacritty --title wlctl -e wlctl) ;;
     bluetui) cmd=(alacritty --title bluetui -e "$HOME/.config/mango/waybar/scripts/openbluetui.sh") ;;
     storagetui) cmd=(alacritty --title storagetui -e "$HOME/.config/mango/waybar/scripts/openstoragetui.sh") ;;

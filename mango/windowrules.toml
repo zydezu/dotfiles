@@ -138,6 +138,17 @@ app_id = "$term_appid"
 
 [[rule.window_rule]]
 is_floating = 1
+width = 760
+height = 780
+offset_x = 100
+offset_y = -100
+animation_type_open = "slide"
+animation_type_close = "none"
+title = "btoppanel"
+app_id = "$term_appid"
+
+[[rule.window_rule]]
+is_floating = 1
 width = 630
 height = 800
 offset_x = 100

@@ -147,7 +147,7 @@
     "cpu": {
         "interval": 2,
         "format": " {usage}%",
-        "on-click": "~/.config/mango/scripts/popup-toggle.sh btop"
+        "on-click": "~/.config/mango/scripts/popup-toggle.sh btoppanel"
     },
     "memory": {
         "interval": 2,
