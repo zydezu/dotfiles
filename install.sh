@@ -365,10 +365,10 @@ packages=(
 
     # Media & images
     exiftool imagemagick kimageformats libavif libheif mpv qimgv qtraw
-    qt-heif-image-plugin qt-jpegxl qt5-avif-image-plugin qt5-jpegxl-image-plugin qt6-avif-image-plugin qt6-jpegxl-image-plugin
+    qt-heif-image-plugin qt5-avif-image-plugin qt5-jpegxl-image-plugin qt6-avif-image-plugin qt6-jpegxl-image-plugin
 
     # Bluetooth
-    bluetui wlctl cachyos/bpftune-git
+    bluetui wlctl-bin cachyos/bpftune-git
 
     # Qt configuration & libraries
     qt5ct qt6ct
