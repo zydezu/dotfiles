@@ -358,7 +358,7 @@ packages=(
     gvfs-afc gvfs-dnssd gvfs-gphoto2 gvfs-mtp gvfs-nfs gvfs-smb gvfs-wsdd
 
     # Terminals, shell & CLI tools
-    alacritty bat edid-decode eza fastfetch fd fish github-cli pciutils starship uv zed
+    alacritty bat eza fastfetch fd fish github-cli pciutils starship uv zed
 
     # File manager & utilities
     actions-for-nautilus-git baobab file-roller gnome-font-viewer nautilus p7zip unrar unzip warehouse
@@ -368,7 +368,7 @@ packages=(
     qt-heif-image-plugin qt-jpegxl qt5-avif-image-plugin qt5-jpegxl-image-plugin qt6-avif-image-plugin qt6-jpegxl-image-plugin
 
     # Bluetooth
-    bluetui wlctl
+    bluetui wlctl cachyos/bpftune-git
 
     # Qt configuration & libraries
     qt5ct qt6ct
