@@ -734,6 +734,13 @@ for file in "$CONFIG_DIR/matugen/generic-webview.css" \
         run "remove ${file#"$CONFIG_DIR/"}" rm -f "$file"
     fi
 done
+if [[ -f "$CONFIG_DIR/matugen/config.toml" ]]; then
+    run "strip webview-generic template" sed -i \
+        '/^\[templates\.webview-generic\]/,/^\[/ { /^\[templates\.webview-generic\]/d; /^\[/!d; }' \
+        "$CONFIG_DIR/matugen/config.toml"
+else
+    warn "matugen/config.toml not found, skipping webview-generic template strip"
+fi
 
 if [[ -f "$CONFIG_DIR/mango/autostart.sh" ]]; then
     run "strip minimizeapps autostart" sed -i \
