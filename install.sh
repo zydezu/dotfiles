@@ -329,7 +329,7 @@ packages=(
     layer-shell-qt mangowm sddm
 
     # Desktop portals & session integration
-    dex xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr xdg-terminal-exec-git
+    dex xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr xdg-terminal-exec
 
     # Authentication, locking & idle
     cachyos/wayland-pipewire-idle-inhibit gnome-keyring gnome-disk-utility hypridle hyprlock xfce-polkit
