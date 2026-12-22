@@ -27,6 +27,10 @@ CONFIG_DIR="$HOME/.config"
 export MAKEFLAGS="-j$(nproc)"
 export CARGO_BUILD_JOBS="$(nproc)"
 
+# Build AUR packages concurrently in /tmp (tmpfs on most systems).
+AUR_BUILD_DIR="${AUR_BUILD_DIR:-/tmp/yay}"
+AUR_JOBS="${AUR_JOBS:-4}"
+
 # Large assets are published on the GitHub release
 ASSETS_URL="https://github.com/zydezu/dotfiles/releases/download/Assets"
 FONTS_URL="$ASSETS_URL/fonts.7z"
@@ -427,7 +431,14 @@ if [[ "$_ts" =~ ^[Yy]$ ]]; then
     packages+=(tailscale)
 fi
 
-run "install packages" yay -S --needed --noconfirm "${packages[@]}"
+log "RUN: install packages (parallel AUR) -- python3 $DOTFILES_DIR/_setup/aur-install.py --build-dir $AUR_BUILD_DIR --jobs $AUR_JOBS -- ${packages[*]}"
+if ! python3 "$DOTFILES_DIR/_setup/aur-install.py" \
+    --build-dir "$AUR_BUILD_DIR" \
+    --jobs "$AUR_JOBS" \
+    -- "${packages[@]}"; then
+    warn "Parallel AUR install failed, falling back to sequential yay..."
+    run "install packages (yay fallback)" yay -S --needed --noconfirm "${packages[@]}"
+fi
 
 # Start large asset downloads now so they overlap with the builds/config below.
 ICONS_ARCHIVE=""
