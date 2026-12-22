@@ -64,6 +64,7 @@ if command -v warp-cli &>/dev/null; then
     run "symlink resolv.conf" sudo ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
     run "enable warp-svc" sudo systemctl enable --now warp-svc
     run "register WARP" warp-cli registration new
+    run "disable warp-taskbar" systemctl --user disable --now warp-taskbar
 fi
 
 # Disable copy-on-write for Steam library (avoids btrfs fragmentation)

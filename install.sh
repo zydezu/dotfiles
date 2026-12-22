@@ -23,6 +23,10 @@ if [[ -z "$DOTFILES_DIR" ]]; then
 fi
 CONFIG_DIR="$HOME/.config"
 
+# Let Make-based AUR/git builds use all cores (Cargo/ninja already default to it)
+export MAKEFLAGS="-j$(nproc)"
+export CARGO_BUILD_JOBS="$(nproc)"
+
 # Large assets are published on the GitHub release
 ASSETS_URL="https://github.com/zydezu/dotfiles/releases/download/Assets"
 FONTS_URL="$ASSETS_URL/fonts.7z"
@@ -397,19 +401,77 @@ gsr_build_packages=(
     vulkan-headers linux-api-headers
 )
 packages+=( "${gsr_build_packages[@]}" )
+
+# Ask about optional components up front so they can be installed in the same
+# yay transaction instead of running yay again later.
+read -rp "Install Steam, proton-cachyos-slr and gamescope? [y/N] " _steam
+read -rp "Install Discord? [y/N] " _discord
+read -rp "Install Cloudflare Warp? [y/N] " _warp
+read -rp "Enable low end mode (disable shadows and animations in mangowm)? [y/N] " _lowend
+read -rp "Install yt-dlp and gallery-dl? [y/N] " _ytdlp
+read -rp "Install Tailscale? [y/N] " _ts
+
+if [[ "$_steam" =~ ^[Yy]$ ]]; then
+    packages+=(steam proton-cachyos-slr gamescope)
+fi
+if [[ "$_discord" =~ ^[Yy]$ ]]; then
+    packages+=(discord)
+fi
+if [[ "$_warp" =~ ^[Yy]$ ]]; then
+    packages+=(aur/warp-cli)
+fi
+if [[ "$_ytdlp" =~ ^[Yy]$ ]]; then
+    packages+=(yt-dlp yt-dlp-ejs deno gallery-dl)
+fi
+if [[ "$_ts" =~ ^[Yy]$ ]]; then
+    packages+=(tailscale)
+fi
+
 run "install packages" yay -S --needed --noconfirm "${packages[@]}"
+
+# Start large asset downloads now so they overlap with the builds/config below.
+ICONS_ARCHIVE=""
+FONTS_ARCHIVE=""
+ICONS_PID=""
+FONTS_PID=""
+ASSETS_CLEANUP=()
+cleanup_assets() {
+    local f
+    [[ -n "$ICONS_PID" ]] && kill "$ICONS_PID" 2>/dev/null || true
+    [[ -n "$FONTS_PID" ]] && kill "$FONTS_PID" 2>/dev/null || true
+    for f in "${ASSETS_CLEANUP[@]}"; do
+        rm -f -- "$f"
+    done
+}
+trap cleanup_assets EXIT
+if command -v curl &>/dev/null; then
+    ICONS_ARCHIVE="$(mktemp /tmp/Neuwaita.7z.XXXXXX)"
+    FONTS_ARCHIVE="$(mktemp /tmp/fonts.7z.XXXXXX)"
+    ASSETS_CLEANUP+=("$ICONS_ARCHIVE" "$FONTS_ARCHIVE")
+    info "Downloading fonts and icon theme in the background..."
+    curl -fsSL --retry 3 --connect-timeout 15 "$ICONS_URL" -o "$ICONS_ARCHIVE" &
+    ICONS_PID=$!
+    curl -fsSL --retry 3 --connect-timeout 15 "$FONTS_URL" -o "$FONTS_ARCHIVE" &
+    FONTS_PID=$!
+else
+    warn "curl not found, skipping font/icon downloads"
+fi
 
 # Build from git source, then discard it.
 gsr_src="$(mktemp -d)"
 if run "clone gpu-screen-recorder" git clone --depth 1 "$GSR_SOURCE_REPO" "$gsr_src"; then
     info "Building patched gpu-screen-recorder (hvc1 tag)..."
     if run "build gpu-screen-recorder" sudo "$gsr_src/install.sh"; then
+        gsr_remove=()
         for pkg in "${gsr_build_packages[@]}"; do
             required="$(pacman -Qi "$pkg" 2>/dev/null | sed -n 's/^Required By[[:space:]]*:[[:space:]]*//p')"
             if [[ -z "$required" || "$required" == "None" ]]; then
-                run "remove $pkg" sudo pacman -R --noconfirm "$pkg"
+                gsr_remove+=("$pkg")
             fi
         done
+        if ((${#gsr_remove[@]} > 0)); then
+            run "remove gsr build packages" sudo pacman -R --noconfirm "${gsr_remove[@]}"
+        fi
     fi
 else
     FAILURES+=("clone gpu-screen-recorder")
@@ -428,11 +490,15 @@ else
 fi
 
 # Remove shelly because I don't like it
+remove_pkgs=()
 for pkg in shelly firefox; do
     if pacman -Qq "$pkg" &>/dev/null; then
-        run "remove $pkg" sudo pacman -Rns --noconfirm "$pkg"
+        remove_pkgs+=("$pkg")
     fi
 done
+if ((${#remove_pkgs[@]} > 0)); then
+    run "remove shelly/firefox" sudo pacman -Rns --noconfirm "${remove_pkgs[@]}"
+fi
 
 # Set fish as default shell
 info "Setting fish as default shell..."
@@ -880,21 +946,23 @@ mkdir -p "$(dirname "$ICONS_DIR")"
 
 if ! command -v 7z &>/dev/null; then
     warn "7z not found, skipping icon theme install (install p7zip)"
+elif [[ -z "$ICONS_ARCHIVE" ]]; then
+    warn "icon theme archive was not downloaded, skipping"
 else
-    icons_archive="$(mktemp /tmp/Neuwaita.7z.XXXXXX)"
-    info "  downloading Neuwaita.7z (~17 MiB)..."
-    if run "download icon theme" curl -fL --retry 3 --connect-timeout 15 --progress-bar \
-        "$ICONS_URL" -o "$icons_archive"; then
-        if printf '%s  %s\n' "$ICONS_SHA256" "$icons_archive" | sha256sum -c --status -; then
+    info "  waiting for Neuwaita.7z download..."
+    if run "download icon theme" wait "$ICONS_PID"; then
+        if printf '%s  %s\n' "$ICONS_SHA256" "$ICONS_ARCHIVE" | sha256sum -c --status -; then
             rm -rf "$ICONS_DIR"
             mkdir -p "$ICONS_DIR"
-            run "extract icon theme" 7z x -y -o"$ICONS_DIR" "$icons_archive"
+            run "extract icon theme" 7z x -y -o"$ICONS_DIR" "$ICONS_ARCHIVE"
         else
             error "icon theme checksum mismatch"
             FAILURES+=("verify icon theme archive checksum")
         fi
     fi
-    rm -f "$icons_archive"
+    ICONS_PID=""
+    rm -f "$ICONS_ARCHIVE"
+    ICONS_ARCHIVE=""
 fi
 
 # GTK dark mode
@@ -996,25 +1064,9 @@ then
     FAILURES+=("neutralize Xsetup")
 fi
 
-# Steam + gamescope
-read -rp "Install Steam, proton-cachyos-slr/proton-cachyos-slr and gamescope? [y/N] " _steam
-if [[ "$_steam" =~ ^[Yy]$ ]]; then
-    info "Installing Steam, proton-cachyos-slr/proton-cachyos-slr and gamescope..."
-    run "install Steam/gamescope" yay -S --needed --noconfirm steam proton-cachyos-slr proton-cachyos-slr gamescope
-fi
-
-# Discord
-read -rp "Install Discord? [y/N] " _discord
-if [[ "$_discord" =~ ^[Yy]$ ]]; then
-    info "Installing Discord..."
-    run "install Discord" yay -S --needed --noconfirm discord
-fi
-
 # Warp
-read -rp "Install Cloudflare Warp? [y/N] " _warp
 if [[ $_warp =~ ^[Yy]$ ]]; then
-    info "Installing Warp..."
-    run "install Cloudflare Warp" yay -S --needed --noconfirm aur/warp-cli
+    info "Enabling Warp daemon..."
     run "enable Warp daemon" sudo systemctl enable --now warp-svc.service
 fi
 
@@ -1029,7 +1081,6 @@ if ! command -v warp-cli &>/dev/null; then
 fi
 
 # Low end mode
-read -rp "Enable low end mode (disable shadows and animations in mangowm)? [y/N] " _lowend
 if [[ "$_lowend" =~ ^[Yy]$ ]]; then
     info "Enabling low end mode..."
 
@@ -1082,19 +1133,10 @@ if [[ "$_lowend" =~ ^[Yy]$ ]]; then
     fi
 fi
 
-# yt-dlp
-read -rp "Install yt-dlp and gallery-dl? [y/N] " _ytdlp
-if [[ "$_ytdlp" =~ ^[Yy]$ ]]; then
-    info "Installing yt-dlp..."
-    run "install yt-dlp/gallery-dl" yay -S --needed --noconfirm yt-dlp yt-dlp-ejs deno gallery-dl
-fi
-
 # Tailscale
-read -rp "Install Tailscale? [y/N] " _ts
 if [[ "$_ts" =~ ^[Yy]$ ]]; then
-    info "Installing Tailscale..."
-    if run "install Tailscale" yay -S --needed --noconfirm tailscale; then
-        run "enable tailscaled" sudo systemctl enable --now tailscaled
+    info "Configuring Tailscale daemon..."
+    if run "enable tailscaled" sudo systemctl enable --now tailscaled; then
         info "Waiting for tailscaled to be ready..."
         for _ in {1..10}; do
             sudo tailscaled status &>/dev/null && break
@@ -1135,8 +1177,12 @@ fi
 info "Removing Plymouth boot animation..."
 sudo pacman -Rns --noconfirm plymouth cachyos-plymouth-bootanimation cachyos-plymouth-theme 2>/dev/null || true
 if [[ -f /etc/mkinitcpio.conf ]]; then
-    if run "strip plymouth hook" sudo sed -i '/^HOOKS=/s/\bplymouth\b[[:space:]]*//' /etc/mkinitcpio.conf; then
-        run "rebuild initramfs" sudo mkinitcpio -P
+    if sudo grep -Eq '^HOOKS=.*\bplymouth\b' /etc/mkinitcpio.conf; then
+        if run "strip plymouth hook" sudo sed -i '/^HOOKS=/s/\bplymouth\b[[:space:]]*//' /etc/mkinitcpio.conf; then
+            run "rebuild initramfs" sudo mkinitcpio -P
+        fi
+    else
+        info "  no plymouth hook in mkinitcpio.conf, skipping initramfs rebuild"
     fi
 else
     warn "/etc/mkinitcpio.conf not found, skipping Plymouth hook removal"
@@ -1154,7 +1200,7 @@ else
     info "  uinput udev rule already exists"
 fi
 run "reload udev rules" sudo udevadm control --reload-rules
-run "trigger udev" sudo udevadm trigger
+run "trigger udev" sudo udevadm trigger --sysname-match=uinput
 
 # Install fonts
 info "Installing fonts..."
@@ -1163,24 +1209,26 @@ mkdir -p "$FONTS_DIR"
 
 if ! command -v 7z &>/dev/null; then
     warn "7z not found, skipping font install (install p7zip)"
+elif [[ -z "$FONTS_ARCHIVE" ]]; then
+    warn "font archive was not downloaded, skipping"
 else
-    fonts_archive="$(mktemp /tmp/fonts.7z.XXXXXX)"
-    info "  downloading fonts.7z (~159 MiB)..."
-    if run "download fonts" curl -fL --retry 3 --connect-timeout 15 --progress-bar \
-        "$FONTS_URL" -o "$fonts_archive"; then
-        if printf '%s  %s\n' "$FONTS_SHA256" "$fonts_archive" | sha256sum -c --status -; then
-            run "extract fonts" 7z x -y -o"$FONTS_DIR" "$fonts_archive"
+    info "  waiting for fonts.7z (~159 MiB) download..."
+    if run "download fonts" wait "$FONTS_PID"; then
+        if printf '%s  %s\n' "$FONTS_SHA256" "$FONTS_ARCHIVE" | sha256sum -c --status -; then
+            run "extract fonts" 7z x -y -o"$FONTS_DIR" "$FONTS_ARCHIVE"
         else
             error "fonts checksum mismatch"
             FAILURES+=("verify fonts archive checksum")
         fi
     fi
-    rm -f "$fonts_archive"
+    FONTS_PID=""
+    rm -f "$FONTS_ARCHIVE"
+    FONTS_ARCHIVE=""
 fi
 
-# Rebuild font cache
+# Rebuild font cache (only for the fonts we just installed)
 info "Rebuilding font cache..."
-run "rebuild font cache" fc-cache -f
+run "rebuild font cache" fc-cache -f "$FONTS_DIR"
 
 # Copy post-install script to home
 info "Copying post-install script..."
