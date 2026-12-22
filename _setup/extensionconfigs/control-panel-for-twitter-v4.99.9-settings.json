@@ -1,0 +1,12 @@
+{
+  "extensionId": "control-panel-for-twitter",
+  "schemaVersion": 1,
+  "settings": {
+    "dontUseChirpFont": false,
+    "dropdownMenuFontWeight": true,
+    "fullWidthContent": false,
+    "navBaseFontSize": false,
+    "removeSidebarPanelGradients": false
+  },
+  "version": "4.99.9"
+}

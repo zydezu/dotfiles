@@ -428,8 +428,11 @@ else
 fi
 
 # Remove shelly because I don't like it
-run "removing smelly" pacman -Qq shelly && yay -Rns --noconfirm shelly
-run "removing firefox" pacman -Qq firefox && yay -Rns --noconfirm firefox
+for pkg in shelly firefox; do
+    if pacman -Qq "$pkg" &>/dev/null; then
+        run "remove $pkg" sudo pacman -Rns --noconfirm "$pkg"
+    fi
+done
 
 # Set fish as default shell
 info "Setting fish as default shell..."
@@ -1107,7 +1110,8 @@ run "enable SDDM" sudo systemctl enable sddm
 
 # Shorten the menu timeout in limine and strip the CachyOS theme
 info "Configuring limine..."
-if [[ -f /boot/limine.conf ]]; then
+# /boot is root-only, so check with sudo rather than the unprivileged shell.
+if sudo test -f /boot/limine.conf; then
     run "set limine timeout" sudo sed -i -E 's/^timeout:[[:space:]]*[0-9]+[[:space:]]*$/timeout: 1/' /boot/limine.conf
     if ! sudo grep -q '^timeout:' /boot/limine.conf; then
         run "add limine timeout line" sudo sed -i '1i timeout: 1' /boot/limine.conf
@@ -1176,7 +1180,7 @@ fi
 
 # Rebuild font cache
 info "Rebuilding font cache..."
-run "rebuild font cache" fc-cache -fv
+run "rebuild font cache" fc-cache -f
 
 # Copy post-install script to home
 info "Copying post-install script..."

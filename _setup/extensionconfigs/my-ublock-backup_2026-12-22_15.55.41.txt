@@ -1,6 +1,6 @@
 {
-  "timeStamp": 1796347862752,
-  "version": "1.77.0",
+  "timeStamp": 1797954941714,
+  "version": "1.77.4",
   "userSettings": {
     "contextMenuEnabled": false,
     "importedLists": [],
@@ -68,6 +68,7 @@
     "! ┌──────────────────────────────────────────────────────────────┐",
     "! │ YouTube - layout, Shorts, monetisation, nags                 │",
     "! └──────────────────────────────────────────────────────────────┘",
+    "youtube.com##*:style(font-family: Roboto, Arial, sans-serif !important)",
     "",
     "! --- Network ---",
     "! Drop autoplay-radio redirect: keep ?v=, strip everything else on watch URLs",
