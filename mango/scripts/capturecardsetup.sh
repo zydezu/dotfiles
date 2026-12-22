@@ -1,9 +1,9 @@
 #!/bin/bash
 
-SECONDARY="DP-2"
+SECONDARY="DP-1"
 
 # Switch monitor to HDMI
-ddcutil setvcp 60 0x11 --display 1
+ddcutil setvcp 60 0x11 --display 2
 
 MONITORS=$(mmsg get all-monitors)
 

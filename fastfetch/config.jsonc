@@ -73,7 +73,8 @@
         {
             "type": "packages",
             "key": "│ ├󰏖",
-            "keyColor": "yellow"
+            "keyColor": "yellow",
+            "disabled": ["flatpak"]
         },
         {
             "type": "shell",
