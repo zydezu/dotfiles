@@ -1,13 +1,5 @@
 #!/usr/bin/env python3
-"""Install repo and AUR packages, building AUR PKGBUILDs in parallel.
-
-Usage: aur-install.py [--build-dir DIR] [--jobs N] -- <packages...>
-
-Packages in the official repos (including repo/build dependencies discovered
-from AUR PKGBUILDs) are installed with yay first. AUR PKGBUILDs are then
-fetched with `yay -G` into --build-dir (tmpfs on most systems) and built
-concurrently with `makepkg --nocheck`.
-"""
+"""Install repo and AUR packages, building AUR PKGBUILDs in parallel."""
 
 import argparse
 import concurrent.futures
@@ -176,9 +168,7 @@ def build_one(base, build_dir, log_dir):
 def install_built(base, build_dir, aur_targets):
     pkg_dir = build_dir / base
     files = sorted(
-        p
-        for p in pkg_dir.glob("*.pkg.tar.*")
-        if not p.name.endswith(".sig")
+        p for p in pkg_dir.glob("*.pkg.tar.*") if not p.name.endswith(".sig")
     )
     if not files:
         log(f"ERROR: no package file produced for {base}")
@@ -193,9 +183,7 @@ def install_built(base, build_dir, aur_targets):
 
     ok = True
     if explicit:
-        rc = run_logged(
-            ["sudo", "pacman", "-U", "--needed", "--noconfirm", *explicit]
-        )
+        rc = run_logged(["sudo", "pacman", "-U", "--needed", "--noconfirm", *explicit])
         ok = ok and rc == 0
     if deps:
         rc = run_logged(
@@ -244,14 +232,14 @@ def main(argv=None):
     # Fetch all AUR PKGBUILDs up front (in the build directory, not ~/.cache).
     base_names = sorted(base_pkgs)
     if base_names:
-        log(
-            f"Fetching {len(base_names)} AUR PKGBUILD(s) into {build_dir}"
-        )
+        log(f"Fetching {len(base_names)} AUR PKGBUILD(s) into {build_dir}")
         rc = run_logged(["yay", "-G", *base_names], cwd=build_dir)
         if rc != 0:
             log("ERROR: failed to download AUR PKGBUILDs")
             return 1
-        missing_dirs = [b for b in base_names if not (build_dir / b / "PKGBUILD").is_file()]
+        missing_dirs = [
+            b for b in base_names if not (build_dir / b / "PKGBUILD").is_file()
+        ]
         if missing_dirs:
             log("ERROR: PKGBUILD missing for: " + ", ".join(missing_dirs))
             return 1
@@ -271,8 +259,9 @@ def main(argv=None):
 
     while pending:
         ready = sorted(
-            base for base in pending if base_deps[base] <= (built | failed)
-            and not (base_deps[base] & failed)
+            base
+            for base in pending
+            if base_deps[base] <= (built | failed) and not (base_deps[base] & failed)
         )
         if not ready:
             log(
@@ -288,8 +277,7 @@ def main(argv=None):
         )
         with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
             futures = [
-                pool.submit(build_one, base, build_dir, log_dir)
-                for base in ready
+                pool.submit(build_one, base, build_dir, log_dir) for base in ready
             ]
             results = [f.result() for f in futures]
 
