@@ -138,6 +138,14 @@ if [[ -n "$appmanager_arch" ]]; then
     fi
 fi
 
+# Restore AppManager preferences (stored in dconf, not a config file)
+if command -v dconf &>/dev/null && [[ -f "$DOTFILES_DIR/_setup/appmanager.conf" ]]; then
+    info "Restoring AppManager settings..."
+    run "restore AppManager settings" dconf load /com/github/AppManager/ < "$DOTFILES_DIR/_setup/appmanager.conf"
+else
+    warn "dconf or _setup/appmanager.conf not found, skipping AppManager settings"
+fi
+
 # Cleanup dotfiles directory
 info "Cleaning up dotfiles directory..."
 if [[ -n "$DOTFILES_DIR" && -d "$DOTFILES_DIR" ]]; then
