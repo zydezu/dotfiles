@@ -4,7 +4,7 @@ set -uo pipefail
 # Logging
 LOG_FILE="${DOTFILES_INSTALL_LOG:-$HOME/install-$(date '+%Y%m%d-%H%M%S').log}"
 mkdir -p -- "$(dirname -- "$LOG_FILE")"
-exec > >(tee >(sed 's/\x1B\[[0-9;]*m//g' > "$LOG_FILE")) 2>&1
+exec > >(tee >(sed -u 's/\x1B\[[0-9;]*m//g' > "$LOG_FILE")) 2>&1
 
 timestamp() { date '+%Y-%m-%d %H:%M:%S'; }
 log() { printf '[%s] %s\n' "$(timestamp)" "$*" >&2; }
