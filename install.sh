@@ -340,7 +340,7 @@ packages=(
     dex xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr xdg-terminal-exec
 
     # Authentication, locking & idle
-    cachyos/wayland-pipewire-idle-inhibit gnome-keyring gnome-disk-utility hypridle hyprlock xfce-polkit
+    cachyos/wayland-pipewire-idle-inhibit gnome-keyring seahorse gnome-disk-utility hypridle hyprlock xfce-polkit
 
     # Bar, wallpapers, themes & fonts
     adw-gtk-theme adwaita-fonts matugen noto-fonts swaybg ttf-jetbrains-mono-nerd waybar waypaper
