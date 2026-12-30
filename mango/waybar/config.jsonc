@@ -318,7 +318,6 @@
             "interval": 0.5,
             "ellipsis": true,
             "tooltip-format": "{title}\n{album}\n{artist}\n{position}/{length}",
-            "player": "Feishin",
             "expand": true,
             "player-icons": {
                 "default": "󰎇",
