@@ -784,6 +784,7 @@ fi
 
 if [[ -f "$CONFIG_DIR/mango/binds.toml" ]]; then
     run "strip capture/kiosk binds" sed -i '/^# Capture\/Kiosk$/,/^$/d' "$CONFIG_DIR/mango/binds.toml"
+    run "strip chat bind" sed -i '/chat\.boysare\.moe/d' "$CONFIG_DIR/mango/binds.toml"
 
     # drop the block unless the script is actually present
     if [[ -d "$HOME/Tools/ytdlp" ]]; then

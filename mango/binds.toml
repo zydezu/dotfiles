@@ -23,6 +23,7 @@
 # Applications
 "SUPER+b" = "spawn,helium-browser --enable-features=VaapiOnNvidiaGPUs,AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL --ignore-gpu-blocklist --ozone-platform=wayland"
 "SUPER+d" = "spawn,discord --enable-features=VaapiOnNvidiaGPUs,VaapiVideoDecoder,VaapiIgnoreDriverChecks,AcceleratedVideoDecodeLinuxGL"
+"SUPER+c" = "spawn,/home/zy/Applications/chat.boysare.moe --no-sandbox"
 "SUPER+e" = "spawn,nautilus --new-window"
 "SUPER+z" = "spawn,zeditor"
 
