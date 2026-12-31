@@ -12,7 +12,7 @@
         "modules-left": [
             "mango/workspaces",
             "wlr/taskbar",
-            "mango/window",
+            "mango/window"
         ],
         "modules-center": [
             "mpris"
@@ -232,7 +232,7 @@
         "network": {
             "interval": 5,
             "format-wifi": "󰖩 {signalStrength}%",
-            "format-ethernet": "󰈀 Wired",
+            "format-ethernet": "󰈀 LAN",
             "format-linked": " No IP ({ifname})",
             "format-disconnected": " Disconnected",
             "format-disabled": "󰖪 Off",

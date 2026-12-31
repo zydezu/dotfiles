@@ -22,7 +22,7 @@
 
 # Applications
 "SUPER+b" = "spawn,helium-browser --enable-features=VaapiOnNvidiaGPUs,AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL --ignore-gpu-blocklist --ozone-platform=wayland"
-"SUPER+d" = "spawn,discord --enable-features=VaapiOnNvidiaGPUs,VaapiVideoDecoder,VaapiIgnoreDriverChecks,AcceleratedVideoDecodeLinuxGL"
+"SUPER+d" = "spawn,discord --enable-features=VaapiOnNvidiaGPUs,AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL"
 "SUPER+c" = "spawn,/home/zy/Applications/chat.boysare.moe --no-sandbox"
 "SUPER+e" = "spawn,nautilus --new-window"
 "SUPER+z" = "spawn,zeditor"
@@ -105,18 +105,14 @@
 
 # Window Management
 "SUPER+q" = "killclient"
-"SUPER+Tab" = "toggleoverview"
+"SUPER+Tab" = "toggleworkspaceoverview"
 "ALT+Tab" = "overcircle,next"
 "SUPER+f" = "togglefloating"
+"F11" = "togglefullscreen"
 "SUPER+t" = "switch_layout"
 "SUPER+m" = "minimized"
 "SUPER+n" = "restore_minimized"
 "SUPER+ALT+m" = "toggle_scratchpad"
-
-# Gaps
-"ALT+SHIFT+x" = "incgaps,1"
-"ALT+SHIFT+z" = "incgaps,-1"
-"ALT+SHIFT+r" = "togglegaps"
 
 # Media/Volume Keys
 "XF86AudioRaiseVolume" = "spawn,pactl set-sink-volume @DEFAULT_SINK@ +5%"

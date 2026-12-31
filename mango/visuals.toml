@@ -2,10 +2,10 @@
 source = ["~/.config/mango/colors.toml"]
 
 # Theming
-gap_inner_horizontal = 5
-gap_inner_vertical = 5
-gap_outer_horizontal = 5
-gap_outer_vertical = 5
+gap_inner_horizontal = 2
+gap_inner_vertical = 2
+gap_outer_horizontal = 2
+gap_outer_vertical = 2
 border_px = 2
 cursor_size = 24
 cursor_theme = "Adwaita"
@@ -27,7 +27,7 @@ no_radius_when_single = 0
 
 # Alt+Tab (overcircle) / switcher title bar
 title_message_bar_decorate_corner_radius = 0
-title_message_bar_decorate_focus_fg_color = "$accent"
+title_message_bar_decorate_focus_fg_color = "$bar_fg"
 title_message_bar_decorate_focus_bg_color = "$bar_bg"
 title_message_bar_decorate_font_desc = "JetBrainsMono Nerd Font Bold 13"
 
