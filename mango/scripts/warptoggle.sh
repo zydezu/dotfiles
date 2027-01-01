@@ -31,7 +31,7 @@ warp_ip() {
         fi
         sleep 0.5
     done
-}
+}sec
 
 if [ "$STATUS" = "Connected" ]; then
     warp-cli disconnect >/dev/null

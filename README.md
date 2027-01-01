@@ -94,9 +94,9 @@ yay -S \
     `# display manager & window manager` \
     layer-shell-qt mangowm sddm \
     `# desktop portals & session integration` \
-    dex xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr xdg-terminal-exec-git \
+    dex xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr xdg-terminal-exec \
     `# authentication, locking & idle` \
-    cachyos/wayland-pipewire-idle-inhibit gnome-keyring hypridle hyprlock xfce-polkit \
+    cachyos/wayland-pipewire-idle-inhibit gnome-keyring seahorse gnome-disk-utility hypridle hyprlock xfce-polkit \
     `# bar, wallpapers, themes & fonts` \
     adw-gtk-theme adwaita-fonts matugen noto-fonts swaybg ttf-jetbrains-mono-nerd waybar waypaper \
     `# notifications` \
@@ -114,14 +114,14 @@ yay -S \
     btrfs-progs dosfstools e2fsprogs exfatprogs f2fs-tools jfsutils ntfsprogs squashfs-tools xfsprogs \
     gvfs-afc gvfs-dnssd gvfs-gphoto2 gvfs-mtp gvfs-nfs gvfs-smb gvfs-wsdd \
     `# terminals, shell & CLI tools` \
-    alacritty bat eza fastfetch fd fish github-cli starship uv zed \
+    alacritty bat eza fastfetch fd fish github-cli pciutils starship uv zed \
     `# file manager & utilities` \
-    actions-for-nautilus-git baobab file-roller gnome-font-viewer nautilus p7zip unrar unzip warehouse \
+    actions-for-nautilus-git baobab file-roller gnome-font-viewer nautilus p7zip unrar unzip warehouse mousepad \
     `# media & images` \
     exiftool imagemagick kimageformats libavif libheif mpv qimgv qtraw \
-    qt-heif-image-plugin qt-jpegxl qt5-avif-image-plugin qt5-jpegxl-image-plugin qt6-avif-image-plugin qt6-jpegxl-image-plugin \
+    qt-heif-image-plugin qt5-avif-image-plugin qt5-jpegxl-image-plugin qt6-avif-image-plugin qt6-jpegxl-image-plugin \
     `# bluetooth` \
-    bluetui wlctl \
+    bluetui wlctl-bin cachyos/bpftune-git \
     `# Qt configuration & libraries` \
     qt5ct qt6ct \
     qt5-declarative qt5-graphicaleffects qt5-quickcontrols qt5-quickcontrols2 qt5-wayland qt6-declarative qt6-svg \

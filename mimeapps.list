@@ -387,3 +387,4 @@ x-scheme-handler/discord-962073502469459999=discord-962073502469459999.desktop
 text/x-lua=dev.zed.Zed.desktop
 audio/midi=mpv.desktop
 x-scheme-handler/discord-1557101333037711371=discord-1557101333037711371.desktop
+x-scheme-handler/mkw-recomp=mkw-recomp-url.desktop

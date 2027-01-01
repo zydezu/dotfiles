@@ -369,7 +369,7 @@ packages=(
     alacritty bat eza fastfetch fd fish github-cli pciutils starship uv zed
 
     # File manager & utilities
-    actions-for-nautilus-git baobab file-roller gnome-font-viewer nautilus p7zip unrar unzip warehouse
+    actions-for-nautilus-git baobab file-roller gnome-font-viewer nautilus p7zip unrar unzip warehouse mousepad
 
     # Media & images
     exiftool imagemagick kimageformats libavif libheif mpv qimgv qtraw
@@ -500,9 +500,9 @@ else
     warn "  no connected outputs found - falling back to stripping monitor config"
 fi
 
-# Remove shelly because I don't like it
+# Remove smelly because I don't like it
 remove_pkgs=()
-for pkg in shelly firefox; do
+for pkg in shelly firefox gedit micro cachyos-micro-settings cachyos-wallpapers ttf-meslo-nerd papirus-icon-theme pavucontrol; do
     if pacman -Qq "$pkg" &>/dev/null; then
         remove_pkgs+=("$pkg")
     fi
